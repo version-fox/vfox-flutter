@@ -57,7 +57,7 @@ vfox loads `metadata.lua`, calls a hook when a command needs it, and puts `PLUGI
 - A tag is an OpenHarmony release when its name contains `-ohos-` or `+ohos-` (`ohos.isOhosVersion`).
 - `source.list` offers a `-arm64` source install of a release only from `OLDEST_NATIVE` on, the first release whose Flutter tool runs with a native Dart SDK on that machine, see [Refreshing the Dart SDK table](#refreshing-the-dart-sdk-table).
 - `EnvKeys` sets `PATH` only. It sets no `FLUTTER_ROOT`.
-- Lua has no sleep, so `sleep` in `lib/util.lua` is `os.execute("sleep N")`, or `timeout /t N` on Windows. The retries in `hooks/available.lua` and `lib/ohos.lua` wait with it.
+- Lua has no sleep, so `sleep` in `lib/util.lua` is `os.execute("sleep N")`, or `ping -n N+1 127.0.0.1` on Windows, which sends one packet a second. `timeout /t` does not do there: it exits at once when its input is not a console, as in CI. The retries in `hooks/available.lua` and `lib/ohos.lua` wait with `sleep`.
 
 ## Names and order
 
@@ -105,6 +105,7 @@ Run it from the repository root. The test stubs `http`, `json` and `os.getenv`, 
 - installing an official release never asks gitcode.com, while a listing asks it once;
 - a rate-limited gitcode.com costs a listing no wait and one warning, and a failed request is tried once more;
 - installing an OpenHarmony build waits out a rate-limited gitcode.com (30, 60, 120 and 180 seconds);
+- on Windows, a wait is a `ping`, which needs no console;
 - OpenHarmony tags with `+ohos-` are listed, sorted and installable, and refuse an architecture suffix;
 - stable releases come before pre-releases, so the first line is the newest stable release;
 - an archive that was published again keeps its newest entry, and different versions or channels never merge;

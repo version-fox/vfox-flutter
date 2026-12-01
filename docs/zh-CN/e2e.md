@@ -57,6 +57,8 @@ CI 跳过这个运行器镜像（每次构建要花好几分钟），直接在�
 
 `main` 的几个组合共用一个 `vfox.exe`：镜像构建的同时，套件用自己的 Go 工具链从 vfox 的 main 分支构建它，并在容器启动之前把它复制进每个 `main` 容器。
 
+OpenHarmony 组合还会在一次安装里把 `gitcode.com` 指向它自己的容器，并要求这次安装等满 40 秒之后才放弃：那里命令的输入不是控制台，`timeout /t` 在那种情况下不会等待。
+
 `windows-11-arm` 运行器没有 Windows Hypervisor Platform 功能，所以 Hyper-V 隔离不可用；进程隔离只需要 Containers 功能。
 
 每个组合运行时，`VFOX_HOME` 都指向一个含空格的路径（`C:\Users\John Doe\.vfox`），对应 [vfox#723](https://github.com/version-fox/vfox/issues/723)。vfox 从 1.0.13 起能处理这样的路径（[vfox#712](https://github.com/version-fox/vfox/pull/712)），所以 `latest` 和 `main` 都带着这个修复。

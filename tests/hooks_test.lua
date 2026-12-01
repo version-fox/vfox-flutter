@@ -282,6 +282,25 @@ tests[#tests + 1] = {
     end,
 }
 tests[#tests + 1] = {
+    "a wait on Windows needs no console",
+    function()
+        package.loaded.util = nil
+        require("util")
+        local commands = {}
+        local execute = os.execute
+        os.execute = function(command)
+            table.insert(commands, command)
+            return 0
+        end
+        RUNTIME = { osType = "windows", archType = "amd64" }
+        sleep(10)
+        RUNTIME = { osType = "linux", archType = "amd64" }
+        sleep(10)
+        os.execute = execute
+        equal(table.concat(commands, "\n"), "ping -n 11 127.0.0.1 >NUL\nsleep 10")
+    end,
+}
+tests[#tests + 1] = {
     "installing an official release never asks gitcode.com",
     function()
         setup("linux", "amd64")

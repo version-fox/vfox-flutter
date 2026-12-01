@@ -7,6 +7,7 @@
 ## 未发布
 
 - Windows：目录名里的 `&` 不会再让插件的命令在那里结束，名字的剩余部分也不会再被当成另一条命令执行。以前的版本只给带空格的路径加引号（[#57](https://github.com/version-fox/vfox-flutter/pull/57)）。现在，只要路径里有可能被 cmd.exe 当成名字以外东西的字符，就加引号，所以 `vfox link --detect flutter` 能找到 `C:\R&D` 这类目录下的 SDK。带 `%`、双引号或控制字符的路径不会放上命令行：`--detect` 跳过它，源码安装打印一条[提示](troubleshooting.md#源码安装linux-arm64-和-windows-arm64)后停下。vfox 1.0.12 及更老的版本无法传递加了引号的路径。
+- Windows：vfox 的输入不是控制台时（比如 CI），插件在重试之间也会等待了（[#58](https://github.com/version-fox/vfox-flutter/pull/58)）。0.2.6 用 `timeout /t` 等待，它在那种情况下立刻退出：gitcode.com 一限流，安装 OpenHarmony 构建版本就失败，发布索引也会被接连请求三次。见 [troubleshooting.md](troubleshooting.md#gitcodecom-被限流)。
 
 ## 0.2.6 (2026-11-10)
 

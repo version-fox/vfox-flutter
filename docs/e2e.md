@@ -119,6 +119,11 @@ The `main` combinations share one `vfox.exe`: the suite builds it from vfox's
 main branch with its own Go toolchain while the image builds, and copies it
 into each `main` container before the container starts.
 
+An OpenHarmony combination also points `gitcode.com` at its own container for
+one install, and expects that install to give up only after 40 seconds of
+waits: the input of a command there is not a console, where `timeout /t` does
+not wait.
+
 The `windows-11-arm` runner has no Windows Hypervisor Platform feature,
 so Hyper-V isolation is unavailable; process isolation needs only the Containers feature.
 

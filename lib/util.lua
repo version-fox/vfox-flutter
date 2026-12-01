@@ -14,9 +14,12 @@
 
 local DEFAULT_STORAGE_BASE_URL = "https://storage.googleapis.com"
 
+-- Waits `seconds`: Lua has no sleep of its own. `timeout /t` of Windows exits at once when
+-- its input is not a console, as in CI. The wait there is a `ping` of this machine instead,
+-- which sends a packet a second. The first goes at once, so it takes one packet more.
 function sleep(seconds)
     if RUNTIME.osType == "windows" then
-        os.execute("timeout /t " .. seconds .. " >NUL")
+        os.execute("ping -n " .. (seconds + 1) .. " 127.0.0.1 >NUL")
     else
         os.execute("sleep " .. seconds)
     end

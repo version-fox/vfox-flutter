@@ -57,7 +57,7 @@ vfox 加载 `metadata.lua`，在命令需要时调用 hook，并把 `PLUGIN` 和
 - 标签名里含有 `-ohos-` 或 `+ohos-`，就是一个 OpenHarmony 发布版本（`ohos.isOhosVersion`）。
 - `source.list` 只对不早于 `OLDEST_NATIVE` 的版本提供 `-arm64` 源码安装，那是 Flutter 工具在这台机器上第一个用原生 Dart SDK 运行的版本，见[刷新 Dart SDK 表](#刷新-dart-sdk-表)。
 - `EnvKeys` 只设置 `PATH`，不设置 `FLUTTER_ROOT`。
-- Lua 没有 sleep，所以 `lib/util.lua` 里的 `sleep` 是 `os.execute("sleep N")`，Windows 上是 `timeout /t N`。`hooks/available.lua` 和 `lib/ohos.lua` 里的重试靠它来等待。
+- Lua 没有 sleep，所以 `lib/util.lua` 里的 `sleep` 是 `os.execute("sleep N")`，Windows 上是 `ping -n N+1 127.0.0.1`，它每秒发一个包。那里不能用 `timeout /t`：输入不是控制台时（比如 CI），它会立刻退出。`hooks/available.lua` 和 `lib/ohos.lua` 里的重试靠 `sleep` 来等待。
 
 ## 名称与排序
 
@@ -105,6 +105,7 @@ go run github.com/yuin/gopher-lua/cmd/glua@v1.1.1 tests/hooks_test.lua
 - 安装官方版本永远不会访问 gitcode.com，而列出版本会访问一次；
 - gitcode.com 限流时，列出版本不用等，只给一条警告，失败的请求会再试一次；
 - 安装 OpenHarmony 构建版本时，会等过被限流的 gitcode.com（30、60、120 和 180 秒）；
+- 在 Windows 上，等待靠 `ping`，它不需要控制台；
 - 带 `+ohos-` 的 OpenHarmony 标签会被列出、排序并且可以安装，还会拒绝架构后缀；
 - 稳定版排在预发布版本之前，所以第一行是最新的稳定版；
 - 重新发布过的压缩包保留它最新的条目，不同的版本或渠道绝不会合并；
