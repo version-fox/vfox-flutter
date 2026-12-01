@@ -130,9 +130,10 @@ native Dart SDK, taken from the same release index, see
    exists. Where a step fails, vfox removes the directory.
 
 git checks the code it receives against that commit, so a mirror cannot hand out other code.
-It is the commit that the official archive of the release is made from. Flutter's tag of the
-same name differs from it for the releases that Flutter published again: on 2026-12-01
-`3.9.0-0.1.pre`, `3.11.0-0.0.pre`, `3.13.3`, `3.17.0-0.0.pre` and `3.21.0-0.0.pre`.
+It is the commit that the official archive of the release is made from. For five releases
+Flutter's tag of the same name is another commit (on 2026-12-01): Flutter published
+`3.9.0-0.1.pre`, `3.13.3` and `3.17.0-0.0.pre` again from later commits, and the commits of
+`3.11.0-0.0.pre` and `3.21.0-0.0.pre` hold cherry-picks on top of the tag.
 
 The result is a shallow clone of one commit, with the release's tag, on the branch of its
 channel. It is about 225 MB, and fetching it for 3.47.7 took 10 seconds on a fast

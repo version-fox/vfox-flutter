@@ -82,7 +82,7 @@ Linux ARM64 和 Windows ARM64 会为能用原生 Dart SDK 运行的版本列出�
 3. 拉取发布索引里写明的该版本的提交：`git fetch --depth 1 https://github.com/flutter/flutter.git <提交>`，最多三次。
 4. 在以该版本渠道命名的分支（`stable`、`beta` 或 `dev`）上检出这个提交，打上以版本命名的标签，并检查 `bin/internal/engine.version` 是否存在。任何一步失败，vfox 都会删掉这个目录。
 
-git 会按这个提交号校验收到的代码，所以镜像换不进别的代码。这个提交就是制作该版本官方压缩包所用的提交。对 Flutter 重新发布过的版本，同名的 Flutter 标签和它不一样：2026-12-01 时是 `3.9.0-0.1.pre`、`3.11.0-0.0.pre`、`3.13.3`、`3.17.0-0.0.pre` 和 `3.21.0-0.0.pre`。
+git 会按这个提交号校验收到的代码，所以镜像换不进别的代码。这个提交就是制作该版本官方压缩包所用的提交。有五个版本的同名 Flutter 标签指向别的提交（2026-12-01 时）：`3.9.0-0.1.pre`、`3.13.3` 和 `3.17.0-0.0.pre` 被 Flutter 用更新的提交重新发布过，`3.11.0-0.0.pre` 和 `3.21.0-0.0.pre` 的提交则在标签之上还有 cherry-pick。
 
 得到的是只含一个提交的浅克隆，带着该版本的标签，位于它渠道的分支上。它大约 225 MB，3.47.7 在网速很快时拉取用了 10 秒。`flutter --version` 会显示版本和渠道，比如 `Flutter 3.47.4 • channel stable`（很老的 `1.27.0-4.0.pre` 显示 `channel unknown`）。检出里没有 `origin` 远端，所以它同时显示 `unknown source`，`flutter doctor` 会警告 `Unknown upstream repository`：有了远端，Flutter 检查新版本时会执行 `git fetch --tags`，把完整历史拉进这个浅克隆（2026-12-01 实测超过 400 MB）。
 

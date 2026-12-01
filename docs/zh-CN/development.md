@@ -58,7 +58,7 @@ vfox 加载 `metadata.lua`，在命令需要时调用 hook，并把 `PLUGIN` 和
 - 这个分支的发布版本从 gitcode.com 的接口按从旧到新返回，每页 100 个，`lib/ohos.lua` 读完所有页。不是 JSON 数组的回答算作请求失败，缺少 `releases` 和 `current_release` 的索引也一样（`lib/util.lua` 里的 `getReleaseIndex`）。
 - `lib/ohos.lua` 等 gitcode.com 有两种方式。安装构建版本需要发布版本列表，所以尝试五次：间隔 10 秒，遇到 HTTP 429 之后是 30、60、120 和 180 秒。列出它们只是给 `vfox search` 帮个忙，所以 `ohos.list()` 只尝试两次，间隔 2 秒，遇到 HTTP 429 就停，并返回 `nil` 和原因。然后 `Available` 往 stderr 写一行警告，再列出官方版本。
 - `VFOX_FLUTTER_OHOS_REPOSITORY` 替换的是 `lib/ohos.lua` 拉取代码的仓库，不是发布版本接口。提交号仍然来自 gitcode.com，而且必须是哈希值：git 会按它校验拉到的内容，所以另一个仓库换不进别的代码，换成分支名就能换。没有哈希值的发布版本只按标签从 gitcode.com 拉取。相对路径会被拒绝，因为 `git` 在检出目录里运行。普通 URL 原样放上命令行，这样在 Windows 上的 vfox 1.0.12 里也能用；其他的值经过 `shell.quote`。输出里的地址去掉了用户名、密码和查询参数（`shell.redact`），GitHub 镜像的地址也一样。
-- Flutter 从 `HEAD` 上的 git 标签读版本号，从分支读渠道。所以两种检出都给拉到的提交打上以版本命名的标签，源码安装还在以渠道命名的分支上检出。源码安装拉取的是发布索引写明的提交（`Available` 里的 `key`），而不是标签：它是官方压缩包所用的提交，git 按它校验收到的内容，而对 Flutter 重新发布过的版本，标签已经和它不一样。两者都不加 `origin` 远端：有了远端，Flutter 检查新版本时会执行 `git fetch --tags`，把完整历史拉进浅克隆（2026-12-01 实测超过 400 MB）。
+- Flutter 从 `HEAD` 上的 git 标签读版本号，从分支读渠道。所以两种检出都给拉到的提交打上以版本命名的标签，源码安装还在以渠道命名的分支上检出。源码安装拉取的是发布索引写明的提交（`Available` 里的 `key`），而不是标签：它是官方压缩包所用的提交，git 按它校验收到的内容，而少数版本的标签指向别的提交，见 [arm64.md](arm64.md#源码安装如何进行)。两者都不加 `origin` 远端：有了远端，Flutter 检查新版本时会执行 `git fetch --tags`，把完整历史拉进浅克隆（2026-12-01 实测超过 400 MB）。
 - 标签名里含有 `-ohos-` 或 `+ohos-`，就是一个 OpenHarmony 发布版本（`ohos.isOhosVersion`）。
 - `source.list` 只对不早于 `OLDEST_NATIVE` 的版本提供 `-arm64` 源码安装，那是 Flutter 工具在这台机器上第一个用原生 Dart SDK 运行的版本；没有 `dart_sdk_arch` 的版本则从 `OLDEST_NATIVE_UNNAMED` 起提供，见[刷新 Dart SDK 表](#刷新-dart-sdk-表)。在 ARM64 上，`Available` 把没有 `dart_sdk_arch` 的版本列为 `-x64`。
 - `EnvKeys` 只设置 `PATH`，不设置 `FLUTTER_ROOT`。

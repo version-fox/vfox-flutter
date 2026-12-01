@@ -17,7 +17,7 @@
 - 插件会读完 gitcode.com 上 OpenHarmony 发布版本的所有页（[#58](https://github.com/version-fox/vfox-flutter/pull/58)）。它们按从旧到新返回，每页 100 个，0.2.6 只读一页，所以第 100 个之后的版本会缺失（2026-12-01 时有 30 个）。
 - 在 `GIT_DIR` 等变量指向某个仓库时（比如 git hook 里），源码安装和 OpenHarmony 构建版本不会动那个仓库；git 默认使用 reftable 格式时，它们的 ref 仍存成文件，让 vfox 能检查改动（[#58](https://github.com/version-fox/vfox-flutter/pull/58)）。
 - 源码安装和 OpenHarmony 构建版本直接在 vfox 的安装目录里检出（[#58](https://github.com/version-fox/vfox-flutter/pull/58)）。`storage.sdkPath` 在另一个文件系统或盘上时（[vfox#878](https://github.com/version-fox/vfox/issues/878)），以及 Windows 上 `HOME` 和 `USERPROFILE` 不在同一个盘时，不再安装失败；失败的安装也不再留下目录。安装前会先连一下仓库，所以没有网络时 `vfox install --reinstall` 会保留已安装的版本。
-- 源码安装检出的是 Flutter 发布索引为该版本写明的提交，git 按提交号校验收到的内容，所以镜像换不进别的代码（[#58](https://github.com/version-fox/vfox-flutter/pull/58)）。0.2.6 取的是版本标签，什么都不校验。对 Flutter 重新发布过的 `3.9.0-0.1.pre`、`3.11.0-0.0.pre`、`3.13.3`、`3.17.0-0.0.pre` 和 `3.21.0-0.0.pre`，这个提交是官方压缩包用的那个，而不是标签指向的那个。
+- 源码安装检出的是 Flutter 发布索引为该版本写明的提交，git 按提交号校验收到的内容，所以镜像换不进别的代码（[#58](https://github.com/version-fox/vfox-flutter/pull/58)）。0.2.6 取的是版本标签，什么都不校验。`3.9.0-0.1.pre`、`3.11.0-0.0.pre`、`3.13.3`、`3.17.0-0.0.pre` 和 `3.21.0-0.0.pre` 的标签指向别的提交，装到的是官方压缩包用的那个。
 - ARM64：不带后缀的名字不再安装 x64 构建（[#58](https://github.com/version-fox/vfox-flutter/pull/58)）。Flutter 索引没有标架构的版本（到 `2.10.0-0.3.pre` 为止）在那里列为 `-x64`，其中从 `1.27.0-4.0.pre` 起的版本 Linux ARM64 用源码安装。只有 x64 构建的版本写不带后缀的名字会失败，并告诉你哪个名字能安装它。x64 机器对这些版本也接受 `-x64`。
 - `vfox doctor` 也能检查 `.git` 是文件的登记 SDK（比如 git worktree）（[#58](https://github.com/version-fox/vfox-flutter/pull/58)）。在老于 1.1.0 的 vfox 上，用名字的开头部分时 `vfox use` 也会对改动过的 SDK 发出警告，1.0.0 到 1.0.3 也一样。
 - `VFOX_FLUTTER_GITHUB_MIRROR` 里的用户名、密码和查询参数不再出现在插件的输出里（[#58](https://github.com/version-fox/vfox-flutter/pull/58)）。

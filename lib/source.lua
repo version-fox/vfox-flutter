@@ -119,8 +119,8 @@ function M.checkout(baseVersion, versionName, channel, commit)
     end
     -- The commit rather than the tag: it is the code of the official archive of the release,
     -- and git checks what it receives against it, so that a mirror cannot hand out other code.
-    -- The two differ for releases that Flutter published again, such as 3.13.3. The checkout
-    -- gets no `origin` remote: with one, Flutter's check for a newer version runs
+    -- The two differ for a few releases, such as 3.13.3, which Flutter published again. The
+    -- checkout gets no `origin` remote: with one, Flutter's check for a newer version runs
     -- `git fetch --tags`, which pulls the whole history into the shallow checkout.
     gitinstall.plan({
         remote = cloneUrl,
