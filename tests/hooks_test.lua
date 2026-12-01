@@ -1005,6 +1005,53 @@ tests[#tests + 1] = {
     end,
 }
 tests[#tests + 1] = {
+    "before vfox 1.1.0 PreUse checks the version that a prefix selects",
+    function()
+        setup("linux", "amd64")
+        dofile("hooks/fingerprint.lua")
+        dofile("hooks/pre_use.lua")
+        local manifest = require("manifest")
+        local checkDrift, read, currentHead = manifest.checkDrift, manifest.read, manifest.currentHead
+        local checked, printed = {}, {}
+        manifest.checkDrift = function(sdkPath)
+            table.insert(checked, sdkPath)
+            return true, "head-drifted"
+        end
+        manifest.read = function()
+            return nil
+        end
+        manifest.currentHead = function()
+            return "abc"
+        end
+        local write = io.write
+        rawset(io, "write", function(line)
+            table.insert(printed, line)
+        end)
+        local ok, err = pcall(function()
+            local function preUse(version, names)
+                local installed = {}
+                for _, name in ipairs(names) do
+                    installed[name] = { path = "/" .. name, version = name }
+                end
+                PLUGIN:PreUse({ version = version, runtimeVersion = "1.0.13", installedSdks = installed })
+            end
+            -- the highest number: a part such as 4-x64 counts as 0, and 3.470 is not 3.47
+            preUse("3.47", { "3.46.9", "3.47.1", "3.47.4-x64", "3.470.0" })
+            -- the same numbers: the name that sorts last
+            preUse("3.47", { "3.47.4-x64", "3.47.6-x64", "3.47.5-x64" })
+            -- a whole name comes before the names it starts
+            preUse("3.47.0", { "3.47.0-0.4.pre", "3.47.0", "3.47.0.1" })
+            -- no name starts with it and a dot
+            preUse("3.4", { "3.47.1" })
+        end)
+        rawset(io, "write", write)
+        manifest.checkDrift, manifest.read, manifest.currentHead = checkDrift, read, currentHead
+        assert(ok, tostring(err))
+        equal(table.concat(checked, " "), "/3.47.1 /3.47.6-x64 /3.47.0")
+        assert(printed[1]:find("vfox use      flutter@3.47.1\n", 1, true), printed[1])
+    end,
+}
+tests[#tests + 1] = {
     "Detect only names versions vfox could link",
     function()
         setup("linux", "amd64")
