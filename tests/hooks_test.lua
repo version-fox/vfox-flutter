@@ -800,6 +800,131 @@ tests[#tests + 1] = {
     end,
 }
 
+-- Runs fn on `osType` with os.execute and io.popen recording instead of running: a command
+-- succeeds, and a listing prints `listing`. Returns the commands.
+local function commandsOn(osType, listing, fn)
+    local execute, popen = os.execute, io.popen
+    local commands = {}
+    os.execute = function(command)
+        table.insert(commands, command)
+        return 0
+    end
+    rawset(io, "popen", function(command)
+        table.insert(commands, command)
+        return {
+            read = function()
+                return listing
+            end,
+            close = function() end,
+        }
+    end)
+    local runtime = RUNTIME
+    RUNTIME = { osType = osType, archType = "amd64" }
+    local ok, err = pcall(fn)
+    RUNTIME = runtime
+    os.execute = execute
+    rawset(io, "popen", popen)
+    assert(ok, err)
+    return commands
+end
+tests[#tests + 1] = {
+    "a Windows path is one literal word on the command line",
+    function()
+        local shell = require("shell")
+        commandsOn("windows", "", function()
+            -- Ordinary paths stay bare: vfox 1.0.12 and older cannot pass quotes on.
+            for _, path in ipairs({
+                "C:\\Users\\tester\\.vfox\\tmp\\3.22.3+ohos-1.1.6",
+                "D:\\SDKs\\flutter_3",
+                "C:\\Users\\O'Brien\\FLUTTE~1",
+                "C:\\Users\\\229\188\160\228\184\137",
+            }) do
+                equal(shell.quote(path), path)
+            end
+            for _, path in ipairs({
+                "C:\\Users\\John Doe",
+                "C:\\dev\\R&D",
+                "C:\\dev\\a|b",
+                "C:\\dev\\a^b",
+                "C:\\dev\\a<b",
+                "C:\\dev\\a>b",
+                "C:\\dev\\a,b",
+                "C:\\dev\\a;b",
+                "C:\\dev\\a=b",
+                "C:\\dev\\(x86)",
+                "C:\\dev\\a!b",
+                "C:/dev/flutter",
+                "",
+            }) do
+                equal(shell.quote(path), '"' .. path .. '"')
+            end
+            for _, path in ipairs({ "C:\\dev\\%CD%", "C:\\dev\\100%", 'C:\\dev\\a"b', "C:\\dev\\a\nb" }) do
+                equal(shell.quote(path), nil)
+            end
+        end)
+        commandsOn("linux", "", function()
+            equal(shell.quote('/opt/a&b "100%"'), "'/opt/a&b \"100%\"'")
+            equal(shell.quote("/opt/it's"), "'/opt/it'\\''s'")
+        end)
+    end,
+}
+tests[#tests + 1] = {
+    "Detect quotes a Windows directory with a & and leaves out one with a %",
+    function()
+        PLUGIN = {}
+        dofile("hooks/detect.lua")
+        testEnvOverrides = { MISE_DATA_DIR = "C:\\R&D", ASDF_DATA_DIR = "C:\\%CD%" }
+        local commands = commandsOn("windows", "", function()
+            assert(PLUGIN:Detect({}) == nil)
+        end)
+        testEnvOverrides = nil
+        equal(table.concat(commands, "\n"), 'dir /b /ad "C:\\R&D\\installs\\flutter"')
+    end,
+}
+tests[#tests + 1] = {
+    "source installs quote a Windows work directory, and stop at one cmd.exe cannot take",
+    function()
+        local git = require("git")
+        local commands = commandsOn("windows", "", function()
+            assert(git.init("C:\\Tom&Jerry\\tmp"))
+            assert(git.fetch("C:\\Tom&Jerry\\tmp", "https://github.com/flutter/flutter.git", "refs/tags/3.47.4"))
+            assert(git.checkoutHead("C:\\Tom&Jerry\\tmp"))
+        end)
+        equal(#commands, 5)
+        equal(commands[1], 'git init -q "C:\\Tom&Jerry\\tmp"')
+        for i = 2, #commands do
+            equal(commands[i]:sub(1, 26), 'git -C "C:\\Tom&Jerry\\tmp" ')
+        end
+        commands = commandsOn("windows", "", function()
+            local ok, err = pcall(git.init, "C:\\%CD%\\tmp")
+            assert(not ok and tostring(err):find("cmd.exe cannot take a path", 1, true), tostring(err))
+            assert(not git.checkoutHead("C:\\%CD%\\tmp"))
+            git.removeDir("C:\\%CD%\\tmp")
+        end)
+        equal(#commands, 0)
+    end,
+}
+tests[#tests + 1] = {
+    "the legacy drift check quotes a directory name with a &",
+    function()
+        local manifest = require("manifest")
+        local open = io.open
+        -- Only the subdirectory holds a checkout, so its name comes from the listing.
+        rawset(io, "open", function(path)
+            if path == "C:\\sdk\\R&D\\.git\\HEAD" then
+                return { close = function() end }
+            end
+            return nil
+        end)
+        local ok, commands = pcall(commandsOn, "windows", "R&D\r\n", function()
+            manifest.currentHead("C:\\sdk")
+        end)
+        rawset(io, "open", open)
+        assert(ok, commands)
+        equal(table.concat(commands, "\n"), 'dir /b /ad C:\\sdk\ngit -C "C:\\sdk\\R&D" rev-parse HEAD')
+    end,
+}
+
 local failures = 0
 for _, test in ipairs(tests) do
     local ok, err = pcall(test[2])

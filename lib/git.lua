@@ -12,6 +12,8 @@
 -- See the License for the specific language governing permissions and
 -- limitations under the License.
 
+local shell = require("shell")
+
 local HOME_ENV = "VFOX_HOME"
 local FALLBACK_HOME_ENV = { "HOME", "USERPROFILE" }
 local VFOX_DIR = ".vfox"
@@ -28,29 +30,14 @@ local GH_BASE = "https://github.com/"
 
 local M = {}
 
--- Quote a path for the platform shell. On Windows the shell is cmd.exe:
--- vfox 1.0.13 and newer pass the command line through verbatim (the fix
--- for version-fox/vfox#712), so a path containing spaces (C:\Users\John
--- Doe\.vfox) is safe in double quotes. Paths that need no quoting stay
--- bare: vfox 1.0.12 and older re-quote the command line themselves and
--- mangle embedded double quotes, and they never supported spaces anyway.
-local function quote(value)
-    if RUNTIME.osType == "windows" then
-        if value:find("%s") then
-            return '"' .. value .. '"'
-        end
-        return value
-    end
-    return "'" .. value:gsub("'", "'\\''") .. "'"
-end
-
 local function exec(command)
     local result = os.execute(command)
     return result == 0 or result == true
 end
 
 local function git(root, args)
-    return exec("git -C " .. quote(root) .. " " .. args)
+    local dir = shell.quote(root)
+    return dir ~= nil and exec("git -C " .. dir .. " " .. args)
 end
 
 local function sep()
@@ -82,10 +69,14 @@ function M.mirrorUrl(url)
 end
 
 function M.removeDir(path)
+    local quoted = shell.quote(path)
+    if quoted == nil then
+        return
+    end
     if RUNTIME.osType == "windows" then
         exec('if exist "' .. path .. '" rmdir /s /q "' .. path .. '"')
     else
-        exec("rm -rf " .. quote(path))
+        exec("rm -rf " .. quoted)
     end
 end
 
@@ -125,7 +116,7 @@ local function makeParentDir(dir)
     if parent == nil then
         return
     end
-    exec("mkdir -p " .. quote(parent))
+    exec("mkdir -p " .. shell.quote(parent))
 end
 
 function M.resetDir(dir)
@@ -134,7 +125,11 @@ function M.resetDir(dir)
 end
 
 function M.init(root)
-    if not exec("git init -q " .. quote(root)) then
+    local dir = shell.quote(root)
+    if dir == nil then
+        error('cmd.exe cannot take a path with %, " or a control character: ' .. root)
+    end
+    if not exec("git init -q " .. dir) then
         return false
     end
     -- core.autocrlf: the checkout takes the user's git configuration, and a global

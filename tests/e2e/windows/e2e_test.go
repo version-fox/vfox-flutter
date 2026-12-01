@@ -203,6 +203,7 @@ func runOne(t *testing.T, ctx context.Context, image, platform string, c common.
 	box := setupSlotEnv(ctx, t, ctr, c.Slug())
 	checkMirrorReachable(ctx, t, ctr, flavor, mirror)
 	setupVfox(ctx, t, ctr, box, c.Vfox)
+	verifyDetect(ctx, t, ctr, box)
 	checkBogusMirrorRejected(ctx, t, ctr, box, flavor, version)
 	checkBogusGithubMirrorRejected(ctx, t, ctr, box, flavor, version)
 	checkRetriesWait(ctx, t, ctr, box, flavor, version)

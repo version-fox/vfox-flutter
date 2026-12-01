@@ -39,9 +39,9 @@ func TestReleasesIndex(t *testing.T) {
 	}
 }
 
-// The plugin double-quotes Windows paths only when they contain whitespace
-// (lib/git.lua, lib/manifest.lua), so the e2e home must keep its space for
-// every combo to exercise that branch.
+// The plugin leaves an ordinary Windows path bare and double-quotes any other,
+// such as one with a space (lib/shell.lua), so the e2e home must keep its space
+// for every combo to exercise that branch.
 func TestSpacedVfoxHome(t *testing.T) {
 	if !strings.Contains(spacedVfoxHome, " ") {
 		t.Errorf("spacedVfoxHome = %q, want a path containing a space", spacedVfoxHome)

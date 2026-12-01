@@ -42,6 +42,26 @@ func winDir(p string) string {
 	return p
 }
 
+// verifyDetect puts a stand-in SDK where mise keeps one, below a directory
+// named R&D, and expects `vfox link --detect` to find it: cmd.exe ends a
+// command at a bare `&`.
+func verifyDetect(ctx context.Context, t *testing.T, ctr tc.Container, box slotBox) {
+	t.Helper()
+	data := box.workDir + `\R&D`
+	sdk := data + `\installs\flutter\0.0.1`
+	execOK(ctx, t, ctr, fmt.Sprintf(
+		"New-Item -ItemType Directory -Force -Path %s | Out-Null; "+
+			"New-Item -ItemType File -Force -Path %s | Out-Null; "+
+			"Set-Content -Path %s -Value '0.0.1'",
+		pwshQuote(sdk+`\bin`), pwshQuote(sdk+`\bin\flutter.bat`), pwshQuote(sdk+`\version`)),
+		box.vars...)
+	// Without -y a shell that is not interactive lists what was found, links
+	// nothing and exits non-zero.
+	_, out := execRun(ctx, t, ctr, "vfox link --detect flutter", withEnv(box, "MISE_DATA_DIR="+data)...)
+	require.Contains(t, out, "flutter@0.0.1  "+sdk, "detect below a directory with an &")
+	t.Log("PASS vfox link --detect finds an SDK below a directory with an &")
+}
+
 // sdkDir prints the SDK root for the active flutter on PATH: the parent of
 // the parent of the flutter application (was verify.Tests.ps1 BeforeAll).
 func sdkDir(ctx context.Context, t *testing.T, ctr tc.Container, box slotBox, activation string) string {

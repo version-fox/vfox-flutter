@@ -13,6 +13,7 @@
 -- limitations under the License.
 
 local json = require("json")
+local shell = require("shell")
 
 local MARKER = ".vfox-manifest"
 
@@ -25,22 +26,6 @@ end
 
 local function joinPath(a, b)
     return a .. sep() .. b
-end
-
--- Quote a path for the platform shell. On Windows the shell is cmd.exe:
--- vfox 1.0.13 and newer pass the command line through verbatim (the fix
--- for version-fox/vfox#712), so a path containing spaces (C:\Users\John
--- Doe\.vfox) is safe in double quotes. Paths that need no quoting stay
--- bare: vfox 1.0.12 and older re-quote the command line themselves and
--- mangle embedded double quotes, and they never supported spaces anyway.
-local function quote(value)
-    if RUNTIME.osType == "windows" then
-        if value:find("%s") then
-            return '"' .. value .. '"'
-        end
-        return value
-    end
-    return "'" .. value:gsub("'", "'\\''") .. "'"
 end
 
 local function capture(command)
@@ -65,6 +50,15 @@ local function capture(command)
         return nil
     end
     return content
+end
+
+-- The commit `git` reports for the checkout at `root`, nil when it cannot say.
+local function revParse(root)
+    local dir = shell.quote(root)
+    if dir == nil then
+        return nil
+    end
+    return capture("git -C " .. dir .. " rev-parse HEAD")
 end
 
 local function hasGitDir(path)
@@ -173,11 +167,15 @@ function M.gitRoot(sdkRoot)
     if hasGitDir(sdkRoot) then
         return sdkRoot
     end
+    local dir = shell.quote(sdkRoot)
+    if dir == nil then
+        return nil
+    end
     local listCmd
     if RUNTIME.osType == "windows" then
-        listCmd = "dir /b /ad " .. quote(sdkRoot)
+        listCmd = "dir /b /ad " .. dir
     else
-        listCmd = "find " .. quote(sdkRoot) .. " -maxdepth 1 -mindepth 1 -type d -printf '%f\\n'"
+        listCmd = "find " .. dir .. " -maxdepth 1 -mindepth 1 -type d -printf '%f\\n'"
     end
     local subdirs = capture(listCmd)
     if subdirs == nil then
@@ -200,7 +198,7 @@ function M.currentHead(sdkRoot)
     if root == nil then
         return nil
     end
-    return capture("git -C " .. quote(root) .. " rev-parse HEAD")
+    return revParse(root)
 end
 
 function M.manifestPath(sdkRoot)
@@ -216,7 +214,7 @@ function M.write(sdkRoot, info)
     if root == nil then
         return false
     end
-    local head = capture("git -C " .. quote(root) .. " rev-parse HEAD")
+    local head = revParse(root)
     local data = {
         plugin = "vfox-flutter",
         plugin_version = (PLUGIN and PLUGIN.version) or "unknown",

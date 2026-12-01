@@ -74,6 +74,7 @@ vfox 下载了压缩包，它的 SHA-256 和 Flutter 发布索引里的不一样
 | 提示 | 含义 |
 | --- | --- |
 | `cannot resolve the vfox home directory` | `VFOX_HOME`、`HOME` 和 `USERPROFILE` 都没有设置，插件不知道该在哪里建 `.vfox/tmp/<名称>` |
+| `cmd.exe cannot take a path with %, " or a control character: <dir>` | 未发布。Windows：工作目录 `<dir>` 里有这类字符，比如来自用户名的 `%`，cmd.exe 在引号里也会展开它。把 `VFOX_HOME`（vfox 主目录也会随之挪动）设到不含这类字符的目录 |
 | `failed to initialize git in <dir> (is git installed?)` | `git init` 失败了：没有 `git`，或者目录不可写 |
 | `failed to fetch tag 3.47.4 from https://github.com/flutter/flutter.git` | 三次拉取全都失败了。`git` 自己的错误打印在这条提示的上面。检查 GitHub 能否访问，或者设置 `VFOX_FLUTTER_GITHUB_MIRROR`，见 [mirror.md](mirror.md#源码安装用的-github-镜像) |
 | `failed to check out 3.47.4 in <dir>` | `git checkout FETCH_HEAD` 失败了 |
