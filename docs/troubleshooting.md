@@ -74,6 +74,7 @@ The messages come from the plugin and name the step that failed, see [arm64.md](
 | Message | Meaning |
 | --- | --- |
 | `cannot resolve the vfox home directory` | Neither `VFOX_HOME`, `HOME` nor `USERPROFILE` is set, so the plugin does not know where to make `.vfox/tmp/<name>` |
+| `cmd.exe cannot take a path with %, " or a control character: <dir>` | Unreleased. Windows: the work directory `<dir>` holds one of these, for example a `%` from your user name, which cmd.exe would expand even in quotes. Set `VFOX_HOME`, which also moves the vfox home, to a directory without it |
 | `failed to initialize git in <dir> (is git installed?)` | `git init` failed: `git` is missing, or the directory cannot be written |
 | `failed to fetch tag 3.47.4 from https://github.com/flutter/flutter.git` | All three fetches failed. `git` printed its own error above the message. Check that GitHub answers, or set `VFOX_FLUTTER_GITHUB_MIRROR`, see [mirror.md](mirror.md#github-mirror-for-source-installs) |
 | `failed to check out 3.47.4 in <dir>` | `git checkout FETCH_HEAD` failed |

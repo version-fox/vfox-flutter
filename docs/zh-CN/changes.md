@@ -4,6 +4,10 @@
 
 每个版本改了什么，写成用户能感受到的样子。其余的细节见 GitHub 的发布页面和下面链接的 pull request。最新的发布版是 0.2.6。`main` 领先于它时，多出来的改动列在最前面的“未发布”下，想现在就用上它们，见 [install-from-source.md](install-from-source.md)。
 
+## 未发布
+
+- Windows：目录名里的 `&` 不会再让插件的命令在那里结束，名字的剩余部分也不会再被当成另一条命令执行。以前的版本只给带空格的路径加引号（[#57](https://github.com/version-fox/vfox-flutter/pull/57)）。现在，只要路径里有可能被 cmd.exe 当成名字以外东西的字符，就加引号，所以 `vfox link --detect flutter` 能找到 `C:\R&D` 这类目录下的 SDK。带 `%`、双引号或控制字符的路径不会放上命令行：`--detect` 跳过它，源码安装打印一条[提示](troubleshooting.md#源码安装linux-arm64-和-windows-arm64)后停下。vfox 1.0.12 及更老的版本无法传递加了引号的路径。
+
 ## 0.2.6 (2026-11-10)
 
 - 漂移检查走 vfox 的 `Fingerprint` 钩子（[#55](https://github.com/version-fox/vfox-flutter/pull/55)）（需要 vfox 1.1.0 或更新的版本）：插件只从文件读取 SDK 检出的 git HEAD 并报告，vfox 把它记在版本的收据里，`vfox use` 之后和 `vfox doctor` 里报告 `sdk.drift`，用 `vfox install --reinstall` 恢复。其他管理器（Homebrew、mise、asdf、FVM、手动安装）装出来、登记给 vfox 的 SDK，只要还带着 `.git`，同样按 info 级别的提示覆盖（vfox 不拥有它）。新版 vfox 上插件不再写 `.vfox-manifest`，也不再打印自己的警告，以免同一处漂移报两次；老于 1.1.0 的 vfox 保留旧的警告。见 [flutter-upgrade.md](flutter-upgrade.md)。

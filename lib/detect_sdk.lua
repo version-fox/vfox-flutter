@@ -23,6 +23,8 @@
 -- NOTE: this file is not called `detect.lua`: vfox searches `hooks/` before
 -- `lib/`, so `require("detect")` would load `hooks/detect.lua` instead and
 -- loop.
+local shell = require("shell")
+
 local M = {}
 
 local function sep()
@@ -34,19 +36,6 @@ end
 
 local function p(...)
     return table.concat({ ... }, sep())
-end
-
--- Quote a path for the platform shell, the same rule as `lib/git.lua` and
--- `lib/manifest.lua`: double quotes around a path with whitespace on Windows
--- (vfox 1.0.13 and later pass it through verbatim), single quotes elsewhere.
-local function quote(value)
-    if RUNTIME.osType == "windows" then
-        if value:find("%s") then
-            return '"' .. value .. '"'
-        end
-        return value
-    end
-    return "'" .. value:gsub("'", "'\\''") .. "'"
 end
 
 local function trim(s)
@@ -110,16 +99,20 @@ end
 -- `dir` on Windows); Detect only runs for `vfox link --detect`, never on
 -- `vfox use`, so that is fine here (unlike the Fingerprint hook, which must
 -- stay under 50 ms and only reads files). A missing directory lists as
--- nothing, never as an error.
+-- nothing, never as an error, and so does a path that `shell.quote` refuses.
 local function listNames(dir)
     if type(dir) ~= "string" or dir == "" then
         return {}
     end
+    local quoted = shell.quote(dir)
+    if quoted == nil then
+        return {}
+    end
     local cmd
     if RUNTIME.osType == "windows" then
-        cmd = "dir /b /ad " .. quote(dir)
+        cmd = "dir /b /ad " .. quoted
     else
-        cmd = "ls -1 " .. quote(dir)
+        cmd = "ls -1 " .. quoted
     end
     local ok, pipe = pcall(io.popen, cmd)
     if not ok or pipe == nil then
