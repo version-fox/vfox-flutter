@@ -12,7 +12,12 @@
 -- See the License for the specific language governing permissions and
 -- limitations under the License.
 
+local http = require("http")
+local json = require("json")
+
 local DEFAULT_STORAGE_BASE_URL = "https://storage.googleapis.com"
+local INDEX_ATTEMPTS = 3
+local INDEX_RETRY_DELAY = 5
 
 -- Waits `seconds`: Lua has no sleep of its own. `timeout /t` of Windows exits at once when
 -- its input is not a console, as in CI. The wait there is a `ping` of this machine instead,
@@ -35,6 +40,34 @@ end
 
 function getReleasesUrl(osType)
     return getStorageBaseUrl() .. "/flutter_infra_release/releases/releases_" .. osType .. ".json"
+end
+
+-- Flutter's release index for `osType`, asked for up to three times, five seconds apart.
+function getReleaseIndex(osType)
+    local url = getReleasesUrl(osType)
+    local reason
+    for attempt = 1, INDEX_ATTEMPTS do
+        local resp, err = http.get({ url = url })
+        if resp ~= nil and resp.status_code == 200 then
+            -- A mirror or a login page can answer anything with a status of 200.
+            local ok, body = pcall(json.decode, resp.body)
+            if
+                ok
+                and type(body) == "table"
+                and type(body.releases) == "table"
+                and type(body.current_release) == "table"
+            then
+                return body
+            end
+            reason = url .. " did not answer with Flutter's release index"
+        else
+            reason = tostring(err) .. " (status " .. tostring(resp and resp.status_code) .. ")"
+        end
+        if attempt < INDEX_ATTEMPTS then
+            sleep(INDEX_RETRY_DELAY)
+        end
+    end
+    error("get version failed: " .. reason)
 end
 
 function getOsTypeAndArch()

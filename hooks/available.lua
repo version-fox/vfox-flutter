@@ -12,28 +12,10 @@
 -- See the License for the specific language governing permissions and
 -- limitations under the License.
 
-local http = require("http")
-local json = require("json")
 local ohos = require("ohos")
 local source = require("source")
 
-local MAX_ATTEMPTS = 3
-local RETRY_DELAY = 5
-
 require("util")
-local function releases(platform)
-    local resp, err
-    for attempt = 1, MAX_ATTEMPTS do
-        resp, err = http.get({ url = getReleasesUrl(platform.osType) })
-        if resp ~= nil and resp.status_code == 200 then
-            return json.decode(resp.body)
-        end
-        if attempt < MAX_ATTEMPTS then
-            sleep(RETRY_DELAY)
-        end
-    end
-    error("get version failed: " .. tostring(err) .. " (status " .. tostring(resp and resp.status_code) .. ")")
-end
 
 -- The index lists some releases more than once. A release that was promoted from one channel to
 -- another has an archive in each. One that was published again has the same archive under two
@@ -64,14 +46,14 @@ end
 -- for the OpenHarmony list, and must not wait for gitcode.com to answer it.
 function PLUGIN:Available(ctx)
     local platform = getOsTypeAndArch()
-    local body = releases(platform)
+    local body = getReleaseIndex(platform.osType)
     local kept = {}
     for _, info in ipairs(body.releases) do
-        local oldVersion = string.sub(info.version, 1, 1) == "v"
-        if oldVersion then
-            break
+        -- Releases up to 2020 whose version starts with a `v`, such as v1.12.13+hotfix.9, are
+        -- not listed. A few without it come after them in the index.
+        if string.sub(info.version, 1, 1) ~= "v" then
+            table.insert(kept, info)
         end
-        table.insert(kept, info)
     end
     kept = newestPublications(kept)
     local result = {}

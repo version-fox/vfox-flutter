@@ -53,7 +53,7 @@ installs through it.
 | --- | --- | --- |
 | Archive: Linux x64, macOS, Windows x64, and `-x64` anywhere | `FLUTTER_STORAGE_BASE_URL` | `FLUTTER_STORAGE_BASE_URL` |
 | Source: Linux ARM64 and Windows ARM64 | `FLUTTER_STORAGE_BASE_URL` | GitHub, with `VFOX_FLUTTER_GITHUB_MIRROR` |
-| OpenHarmony | gitcode.com, no mirror | gitcode.com, no mirror |
+| OpenHarmony | gitcode.com, no mirror | gitcode.com, or `VFOX_FLUTTER_OHOS_REPOSITORY` (unreleased) |
 
 Installing an OpenHarmony build does not read the release index at all, but
 `vfox search flutter` does, because it lists the official releases next to them.
@@ -75,11 +75,11 @@ export FLUTTER_STORAGE_BASE_URL=https://storage.flutter-io.cn
 2. To ensure that environment variables always take effect, you can perform the following steps:
 
 ```bash
-sudo tee /etc/profile.d/myenvvars.sh <<EOF
+sudo tee /etc/profile.d/flutter-storage.sh <<EOF
 export FLUTTER_STORAGE_BASE_URL="https://storage.flutter-io.cn"
 EOF
 
-source /etc/profile.d/myenvvars.sh
+source /etc/profile.d/flutter-storage.sh
 ```
 
 A file in `/etc/profile.d` is read by login shells, so other terminals pick it up after you
@@ -137,11 +137,11 @@ export VFOX_FLUTTER_GITHUB_MIRROR=https://gh-proxy.org/
 2. To ensure that environment variables always take effect, you can perform the following steps:
 
 ```bash
-sudo tee /etc/profile.d/myenvvars.sh <<EOF
+sudo tee /etc/profile.d/flutter-github-mirror.sh <<EOF
 export VFOX_FLUTTER_GITHUB_MIRROR="https://gh-proxy.org/"
 EOF
 
-source /etc/profile.d/myenvvars.sh
+source /etc/profile.d/flutter-github-mirror.sh
 ```
 
 For PowerShell 7,
@@ -162,7 +162,7 @@ The mirror only rewrites URLs that start with `https://github.com/`,
 so the `FLUTTER_STORAGE_BASE_URL` variable above is unaffected.
 
 A value without a trailing slash gets one, and the install prints the address it
-clones from:
+clones from (unreleased: with a user name, a password and a query in it replaced by `***`):
 
 ```
 Using GitHub mirror https://gh-proxy.org/https://github.com/flutter/flutter.git
@@ -172,6 +172,39 @@ Only the clone of `flutter/flutter` goes through it. The mirror has to be a serv
 takes the full GitHub address after its prefix, as gh-proxy does. A mirror that does not
 answer makes the install fail with `failed to fetch tag 3.47.4 from <address>`, after three
 attempts, see [troubleshooting.md](troubleshooting.md#source-installs-linux-arm64-and-windows-arm64).
+
+## OpenHarmony repository
+
+Unreleased. An install of an OpenHarmony build fetches the release's commit from
+`https://gitcode.com/CPF-Flutter/flutter_flutter.git`. `VFOX_FLUTTER_OHOS_REPOSITORY` names
+another repository to fetch it from, such as a mirror you keep: a URL or an absolute path
+that `git fetch` takes. A relative path is refused, and on Windows so is a path with `%`, a
+double quote or a control character. The release list, and with it the commit of each
+release, still comes from gitcode.com, so
+[its rate limit](troubleshooting.md#gitcodecom-is-rate-limited) still applies. git checks
+what it receives against that commit, so the other repository can hand out only the code of
+the release, and has to hold it. A release for which gitcode.com names no commit hash is not
+installed from another repository.
+
+On 2026-12-01 AtomGit served the same repository. For Bash,
+
+```bash
+export VFOX_FLUTTER_OHOS_REPOSITORY=https://atomgit.com/CPF-Flutter/flutter_flutter.git
+```
+
+For PowerShell 7,
+
+```powershell
+$env:VFOX_FLUTTER_OHOS_REPOSITORY = "https://atomgit.com/CPF-Flutter/flutter_flutter.git"
+```
+
+To keep it set, add it the way the variables above are added, in a file of its own on
+Linux. The install prints the address it fetches from, with a user name, a password and a
+query in it replaced by `***`:
+
+```
+Using OpenHarmony repository https://atomgit.com/CPF-Flutter/flutter_flutter.git
+```
 
 ## Proxies
 

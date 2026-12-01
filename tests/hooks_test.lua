@@ -18,11 +18,24 @@ local fixture, requests, mirror, sleeps
 -- What gitcode.com answers, when a test wants it to answer anything but the fixture: a function
 -- of the request that returns what http.get returns, and the releases that its 200 carries.
 local gitcode, gitcodeReleases
+-- What the release index answers; "fixture" decodes to `fixture`.
+local indexBody
 local originalGetenv = os.getenv
 -- A test sets testEnvOverrides to run with a scratch environment instead of
 -- the real one: lookups hit the table first, and anything it does not name
 -- reads as absent.
 local testEnvOverrides = nil
+-- Variables of the plugin that the host must not set for the tests.
+local HOST_VARIABLES = {
+    VFOX_FLUTTER_GITHUB_MIRROR = true,
+    VFOX_FLUTTER_OHOS_REPOSITORY = true,
+    GIT_DIR = true,
+    GIT_WORK_TREE = true,
+    GIT_INDEX_FILE = true,
+    GIT_OBJECT_DIRECTORY = true,
+    GIT_COMMON_DIR = true,
+    GIT_DEFAULT_REF_FORMAT = true,
+}
 os.getenv = function(name)
     if testEnvOverrides ~= nil then
         return testEnvOverrides[name]
@@ -30,16 +43,33 @@ os.getenv = function(name)
     if name == "FLUTTER_STORAGE_BASE_URL" then
         return mirror
     end
+    if HOST_VARIABLES[name] then
+        return nil
+    end
     return originalGetenv(name)
 end
+-- The SDKs Detect looks for outside the home directory belong to the host.
+local originalOpen = io.open
+rawset(io, "open", function(file, mode)
+    local name = tostring(file)
+    for _, root in ipairs({ "/opt/flutter", "/usr/local/flutter", "/opt/homebrew/", "/usr/local/Caskroom/" }) do
+        if name:sub(1, #root) == root then
+            return nil
+        end
+    end
+    return originalOpen(file, mode)
+end)
 package.preload.http = function()
     return {
         get = function(request)
             table.insert(requests, request.url)
-            if gitcode ~= nil and request.url:find("gitcode.com", 1, true) then
-                return gitcode(request)
+            if request.url:find("gitcode.com", 1, true) then
+                if gitcode ~= nil then
+                    return gitcode(request)
+                end
+                return { status_code = 200, body = "gitcode releases" }, nil
             end
-            return { status_code = 200, body = "fixture" }, nil
+            return { status_code = 200, body = indexBody }, nil
         end,
     }
 end
@@ -48,6 +78,17 @@ package.preload.json = function()
         decode = function(body)
             if body == "gitcode releases" then
                 return gitcodeReleases
+            end
+            if body == "<html>" then
+                return nil, "invalid character"
+            end
+            if body == "gitcode error" then
+                return { error_code = 429 }
+            end
+            -- bin/cache/flutter.version.json of an SDK
+            local recorded = tostring(body):match('"frameworkVersion"%s*:%s*"([^"]*)"')
+            if recorded ~= nil then
+                return { frameworkVersion = recorded }
             end
             return fixture
         end,
@@ -110,7 +151,8 @@ end
 
 local function setup(osType, archType, storage)
     mirror, requests, sleeps = storage, {}, {}
-    gitcode, gitcodeReleases = nil, nil
+    gitcode, gitcodeReleases = nil, {}
+    indexBody = "fixture"
     RUNTIME = { osType = osType, archType = archType }
     -- Both architectures share the same Flutter commit. Put x64 first to catch
     -- channel selection that relies on the upstream array's order.
@@ -360,7 +402,7 @@ tests[#tests + 1] = {
     "installing an OpenHarmony build waits out a rate-limited gitcode.com",
     function()
         setup("linux", "amd64")
-        gitcodeReleases = { { tag_name = "3.41.10-ohos-1.0.0", target_commitish = "abc123" } }
+        gitcodeReleases = { { tag_name = "3.41.10-ohos-1.0.0", target_commitish = string.rep("c", 40) } }
         local calls = 0
         gitcode = function()
             calls = calls + 1
@@ -375,7 +417,7 @@ tests[#tests + 1] = {
         equal(result.version, "3.41.10-ohos-1.0.0")
         equal(calls, 5)
         equal(table.concat(sleeps, ","), "30,60,120,180")
-        local fetch = "fetch -q --depth 1 https://gitcode.com/CPF-Flutter/flutter_flutter.git abc123"
+        local fetch = "fetch -q --depth 1 https://gitcode.com/CPF-Flutter/flutter_flutter.git " .. string.rep("c", 40)
         local fetched = false
         for _, command in ipairs(commands) do
             fetched = fetched or command:find(fetch, 1, true) ~= nil
@@ -389,7 +431,7 @@ tests[#tests + 1] = {
         setup("linux", "amd64")
         gitcodeReleases = {
             { tag_name = "3.41.10-ohos-1.0.0", target_commitish = "aaa111" },
-            { tag_name = "3.41.9+ohos-1.0.2", target_commitish = "bbb222" },
+            { tag_name = "3.41.9+ohos-1.0.2", target_commitish = string.rep("b", 40) },
             { tag_name = "v0.0.1", target_commitish = "ccc333" },
         }
         gitcode = function()
@@ -409,11 +451,227 @@ tests[#tests + 1] = {
         equal(result.version, "3.41.9+ohos-1.0.2")
         local fetched = false
         for _, command in ipairs(commands) do
-            fetched = fetched or command:find(" bbb222", 1, true) ~= nil
+            fetched = fetched or command:find(" " .. string.rep("b", 40), 1, true) ~= nil
         end
         assert(fetched, "the commit was not fetched")
         local ok, err = pcall(PLUGIN.PreInstall, PLUGIN, { version = "3.41.9+ohos-1.0.2-x64" })
         assert(not ok and tostring(err):find("has no architecture variants", 1, true), tostring(err))
+    end,
+}
+tests[#tests + 1] = {
+    "VFOX_FLUTTER_OHOS_REPOSITORY names where an OpenHarmony build is fetched from",
+    function()
+        local hash = string.rep("ab", 20)
+        -- Installs with the variable set to `address`, git not running. Returns whether it
+        -- worked, the error, the git commands, and what was printed.
+        local function install(osType, address, commit)
+            setup(osType, "amd64")
+            gitcodeReleases = { { tag_name = "3.41.10-ohos-1.0.0", target_commitish = commit or hash } }
+            gitcode = function()
+                return { status_code = 200, body = "gitcode releases" }, nil
+            end
+            testEnvOverrides = {
+                HOME = osType == "windows" and "C:\\Users\\tester" or "/home/tester",
+                VFOX_FLUTTER_OHOS_REPOSITORY = address,
+            }
+            local write, printed = io.write, {}
+            rawset(io, "write", function(text)
+                table.insert(printed, text)
+            end)
+            -- Returned, not assigned to a local of this function: gopher-lua detaches the
+            -- locals that closures share when an error is raised.
+            local failure, commands = withoutGit(function()
+                local ok, err = pcall(PLUGIN.PreInstall, PLUGIN, { version = "3.41.10-ohos-1.0.0" })
+                return not ok and tostring(err) or nil
+            end)
+            rawset(io, "write", write)
+            testEnvOverrides = nil
+            return failure == nil, failure, table.concat(commands, "\n"), table.concat(printed)
+        end
+        local function fetches(commands, remote)
+            return commands:find(" fetch -q --depth 1 " .. remote .. " " .. hash, 1, true) ~= nil
+        end
+        for _, address in ipairs({ false, "" }) do
+            local ok, err, commands, printed = install("linux", address or nil)
+            assert(ok, err)
+            assert(fetches(commands, "https://gitcode.com/CPF-Flutter/flutter_flutter.git"), commands)
+            equal(printed, "")
+        end
+        local ok, err, commands, printed = install("linux", "https://git.example.com/mirrors/flutter_flutter.git")
+        assert(ok, err)
+        assert(fetches(commands, "https://git.example.com/mirrors/flutter_flutter.git"), commands)
+        assert(not commands:find("gitcode.com", 1, true), commands)
+        equal(printed, "Using OpenHarmony repository https://git.example.com/mirrors/flutter_flutter.git\n")
+        -- A password and a token go to git, not to the output.
+        local private = "https://me:p@ss@git.example.com/flutter.git?private_token=secret"
+        ok, err, commands, printed = install("linux", private)
+        assert(ok, err)
+        assert(fetches(commands, "'" .. private .. "'"), commands)
+        equal(printed, "Using OpenHarmony repository https://***@git.example.com/flutter.git?***\n")
+        -- Paths are quoted where a shell would read them otherwise, and URLs stay bare on
+        -- Windows too, where vfox 1.0.12 and older cannot pass quotes on.
+        for _, case in ipairs({
+            { "linux", "/srv/my mirrors/flutter.git", "'/srv/my mirrors/flutter.git'" },
+            { "windows", "D:\\mirrors\\flutter.git", "D:\\mirrors\\flutter.git" },
+            { "windows", "D:\\R&D\\flutter.git", '"D:\\R&D\\flutter.git"' },
+            { "windows", "ssh://git@git.example.com/flutter.git", "ssh://git@git.example.com/flutter.git" },
+            { "windows", "https://git.example.com/a%20b/flutter.git", "https://git.example.com/a%20b/flutter.git" },
+            { "linux", "git@git.example.com:mirrors/flutter.git", "git@git.example.com:mirrors/flutter.git" },
+        }) do
+            ok, err, commands = install(case[1], case[2])
+            assert(ok, err)
+            assert(fetches(commands, case[3]), commands)
+        end
+        ok, err, commands = install("windows", "D:\\100%\\flutter.git")
+        assert(not ok and err:find("cmd.exe cannot take the address", 1, true), tostring(err))
+        equal(commands, "")
+        -- git runs in the checkout: a relative path would point inside it.
+        for _, address in ipairs({ "mirrors/flutter.git", "~/my mirrors/flutter.git" }) do
+            ok, err, commands = install("linux", address)
+            assert(not ok and err:find("needs a URL or an absolute path", 1, true), tostring(err))
+            equal(commands, "")
+        end
+        -- Only a commit hash pins the code: a branch of another repository could be anything.
+        ok, err, commands = install("linux", "https://git.example.com/flutter.git", "oh-3.41.9-release")
+        assert(not ok and err:find("needs the release to name a commit hash", 1, true), tostring(err))
+        equal(commands, "")
+        -- From gitcode.com itself, a release that names a branch is fetched by its tag.
+        ok, err, commands = install("linux", nil, "oh-3.41.9-release")
+        assert(ok, err)
+        local tag = "flutter_flutter.git refs/tags/3.41.10-ohos-1.0.0"
+        assert(commands:find(tag, 1, true), commands)
+    end,
+}
+-- Real git for the tests of whole installs, away from your git configuration, or nil (and a
+-- SKIP line for `name`) without git and a POSIX shell.
+local function realGit(name)
+    local execute = os.execute
+    local function succeeded(status)
+        return status == 0 or status == true
+    end
+    if originalGetenv("OS") == "Windows_NT" or not succeeded(execute("git --version >/dev/null 2>&1")) then
+        print("SKIP " .. name .. ": needs git and a POSIX shell")
+        return nil
+    end
+    local base = os.tmpname()
+    os.remove(base)
+    local environment = "export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1; "
+    local self = { base = base }
+    function self.run(command)
+        return succeeded(execute(environment .. command))
+    end
+    function self.output(command)
+        assert(self.run(command .. " >'" .. base .. "/output'"), command)
+        local file = assert(io.open(base .. "/output", "rb"))
+        local text = file:read("*a")
+        file:close()
+        return (text:gsub("%s+$", ""))
+    end
+    -- A repository with one commit that holds an engine pin and says `text`.
+    function self.repository(dirName, text)
+        local dir = base .. "/" .. dirName
+        assert(self.run("mkdir -p '" .. dir .. "/bin/internal'"))
+        for path, content in pairs({ ["bin/internal/engine.version"] = "e\n", marker = text }) do
+            local file = assert(io.open(dir .. "/" .. path, "wb"))
+            file:write(content)
+            file:close()
+        end
+        local git = "git -C '" .. dir .. "' -c user.name=t -c user.email=t@t "
+        assert(self.run("git init -q '" .. dir .. "'"))
+        assert(self.run(git .. "add ."))
+        assert(self.run(git .. "commit -q -m c"))
+        return dir, self.output(git .. "rev-parse HEAD")
+    end
+    -- PreInstall with the plugin's commands run for real, quietly, in the scratch home, and
+    -- with `variables` set for the plugin and for its commands.
+    function self.install(version, variables)
+        local exported = environment
+        for name, value in pairs(variables) do
+            exported = exported .. "export " .. name .. "='" .. value .. "'; "
+        end
+        variables.HOME = base .. "/home"
+        testEnvOverrides = variables
+        local write = io.write
+        rawset(io, "write", function() end)
+        rawset(os, "execute", function(command)
+            return execute(exported .. command)
+        end)
+        local ok, result = pcall(PLUGIN.PreInstall, PLUGIN, { version = version })
+        rawset(os, "execute", execute)
+        rawset(io, "write", write)
+        testEnvOverrides = nil
+        return ok, result
+    end
+    function self.remove()
+        execute("rm -rf '" .. base .. "'")
+    end
+    return self
+end
+tests[#tests + 1] = {
+    "a build from another repository is the commit gitcode.com names",
+    function()
+        local git = realGit("a build from another repository")
+        if git == nil then
+            return
+        end
+        setup("linux", "amd64")
+        local mirror, commit = git.repository("mirror", "the release")
+        local other = git.repository("other", "something else")
+        gitcodeReleases = { { tag_name = "3.41.9+ohos-1.0.2", target_commitish = commit } }
+        gitcode = function()
+            return { status_code = 200, body = "gitcode releases" }, nil
+        end
+        local function install(from)
+            return git.install("3.41.9+ohos-1.0.2", { VFOX_FLUTTER_OHOS_REPOSITORY = "file://" .. from })
+        end
+        local ok, result = install(mirror)
+        local text, tags = "", ""
+        if ok and result then
+            text = git.output("cat '" .. result.url .. "/marker'")
+            -- Flutter reads its version from the tags at HEAD.
+            tags = git.output("git -C '" .. result.url .. "' tag --points-at HEAD")
+        end
+        -- The other repository does not have the commit, so nothing of it is installed.
+        local otherOk, otherResult = install(other)
+        git.remove()
+        assert(ok, tostring(result))
+        equal(text, "the release")
+        equal(tags, "3.41.9+ohos-1.0.2")
+        assert(not otherOk and tostring(otherResult):find("failed to fetch " .. commit, 1, true), tostring(otherResult))
+    end,
+}
+tests[#tests + 1] = {
+    "a source install is the release's tag on the branch of its channel, without a remote",
+    function()
+        local git = realGit("a source install")
+        if git == nil then
+            return
+        end
+        setup("linux", "arm64")
+        fixture.releases = { release("3.44.0-0.1.pre", "x64", "beta", "beta") }
+        local source = require("source")
+        local origin = git.repository("origin", "source")
+        assert(git.run("git -C '" .. origin .. "' tag 3.44.0-0.1.pre"))
+        local repoUrl = source.repoUrl
+        source.repoUrl = function()
+            return "file://" .. origin
+        end
+        local ok, result = git.install("beta", {})
+        source.repoUrl = repoUrl
+        local state = ""
+        if ok and result then
+            local at = "git -C '" .. result.url .. "' "
+            state = git.output(at .. "tag --points-at HEAD")
+                .. " "
+                .. git.output(at .. "symbolic-ref --short HEAD")
+                .. " ["
+                .. git.output(at .. "remote")
+                .. "]"
+        end
+        git.remove()
+        assert(ok and result, tostring(result))
+        equal(result.version, "3.44.0-0.1.pre")
+        equal(state, "3.44.0-0.1.pre beta []")
     end,
 }
 tests[#tests + 1] = {
@@ -668,6 +926,11 @@ tests[#tests + 1] = {
         equal(head(base .. "/nosuch", "1.0"), nil)
         equal(head("", "1.0"), nil)
         equal(head(base .. "/sdk", nil), "abc123def456abc123def456abc123def456abcd")
+        -- a damaged checkout, with a .git directory but no HEAD, in it or in a directory below
+        os.execute("mkdir -p '" .. base .. "/damaged/.git' '" .. base .. "/damaged/below/.git'")
+        equal(head(base .. "/damaged", "1.0"), nil)
+        equal(manifest.gitRoot(base .. "/damaged"), nil)
+        equal(manifest.checkDrift(base .. "/damaged"), false)
         os.execute("rm -rf '" .. base .. "'")
     end,
 }
@@ -697,25 +960,48 @@ tests[#tests + 1] = {
     end,
 }
 tests[#tests + 1] = {
-    "PreUse skips its own warning on vfox with Fingerprint",
+    "PreUse leaves the name to vfox, and checks drift itself only before Fingerprint",
     function()
         setup("linux", "amd64")
         dofile("hooks/fingerprint.lua")
         dofile("hooks/pre_use.lua")
-        -- new vfox: no warning, no manifest read, just the version
-        local out = PLUGIN:PreUse({ version = "3.47.4", runtimeVersion = "1.1.0", installedSdks = {} })
-        equal(out.version, "3.47.4")
-        -- old vfox without a manifest is silent too and still returns the version
-        local out2 = PLUGIN:PreUse({
-            version = "3.47.4",
-            runtimeVersion = "1.0.13",
-            installedSdks = { ["3.47.4"] = { path = "/nosuch-xyz" } },
-        })
-        equal(out2.version, "3.47.4")
-        -- old vfox with RUNTIME.version only
-        RUNTIME.version = "1.0.13"
-        local out3 = PLUGIN:PreUse({ version = "3.47.4", installedSdks = {} })
-        equal(out3.version, "3.47.4")
+        local manifest = require("manifest")
+        local checkDrift, read, currentHead = manifest.checkDrift, manifest.read, manifest.currentHead
+        local checked, printed = {}, {}
+        manifest.checkDrift = function(sdkPath)
+            table.insert(checked, sdkPath)
+            return true, "head-drifted"
+        end
+        manifest.read = function()
+            return nil
+        end
+        manifest.currentHead = function()
+            return "abc"
+        end
+        local write = io.write
+        rawset(io, "write", function(line)
+            table.insert(printed, line)
+        end)
+        local ok, results = pcall(function()
+            local function preUse(version, runtime, installedSdks)
+                return PLUGIN:PreUse({ version = version, runtimeVersion = runtime, installedSdks = installedSdks })
+            end
+            return {
+                preUse("3.47.4", "1.1.0", { ["3.47.4"] = { path = "/new" } }),
+                preUse("3.47.4", "1.0.13", { ["3.47.4"] = { path = "/old" } }),
+                -- vfox 1.0.0 to 1.0.3 list one version, under the plugin's name
+                preUse("3.44.0", "1.0.3", { flutter = { version = "3.47.4", path = "/cache/v-3.47.4" } }),
+                -- a prefix is vfox's to complete
+                preUse("3.47", "1.0.13", {}),
+            }
+        end)
+        rawset(io, "write", write)
+        manifest.checkDrift, manifest.read, manifest.currentHead = checkDrift, read, currentHead
+        assert(ok, tostring(results))
+        equal(next(results), nil)
+        equal(table.concat(checked, " "), "/old /cache/v-3.44.0")
+        equal(#printed, 2)
+        assert(printed[1]:find("has drifted", 1, true), printed[1])
     end,
 }
 tests[#tests + 1] = {
@@ -792,6 +1078,53 @@ tests[#tests + 1] = {
         assert(PLUGIN:Detect({}) == nil)
         testEnvOverrides = nil
         os.execute("rm -rf '" .. base .. "'")
+    end,
+}
+tests[#tests + 1] = {
+    "Detect reads the release the Flutter tool records, and the version file of older SDKs",
+    function()
+        setup("linux", "amd64")
+        dofile("hooks/detect.lua")
+        local base = os.tmpname()
+        os.remove(base)
+        local function write(path, text)
+            local dir = path:match("^(.+)/[^/]+$")
+            os.execute("mkdir -p '" .. dir .. "'")
+            local f = assert(io.open(path, "wb"))
+            f:write(text)
+            f:close()
+        end
+        local function sdk(name, recorded, versionFile)
+            local root = base .. "/fvm/versions/" .. name
+            write(root .. "/bin/flutter", "#!/bin/sh\n")
+            if recorded ~= nil then
+                write(root .. "/bin/cache/flutter.version.json", '{\n  "frameworkVersion": "' .. recorded .. '"\n}\n')
+            end
+            if versionFile ~= nil then
+                write(root .. "/version", versionFile)
+            end
+        end
+        -- 3.38.0 and newer archives: only the record of the tool
+        sdk("new", "3.50.1")
+        -- both: the record is what the tool writes now
+        sdk("both", "3.47.4", "3.44.0")
+        -- a checkout without a release tag
+        sdk("untagged", "0.0.0-unknown")
+        sdk("untagged-but-versioned", "0.0.0-unknown", "3.29.0")
+        -- directories where the files would be
+        sdk("directories")
+        local odd = base .. "/fvm/versions/directories"
+        os.execute("mkdir -p '" .. odd .. "/bin/cache/flutter.version.json' '" .. odd .. "/version'")
+        testEnvOverrides = { HOME = base }
+        local found = PLUGIN:Detect({}) or {}
+        testEnvOverrides = nil
+        os.execute("rm -rf '" .. base .. "'")
+        local versions = {}
+        for _, info in ipairs(found) do
+            table.insert(versions, info.version)
+        end
+        table.sort(versions)
+        equal(table.concat(versions, " "), "3.29.0 3.47.4 3.50.1")
     end,
 }
 tests[#tests + 1] = {
@@ -897,7 +1230,7 @@ tests[#tests + 1] = {
             assert(PLUGIN:Detect({}) == nil)
         end)
         testEnvOverrides = nil
-        equal(table.concat(commands, "\n"), 'dir /b /ad "C:\\R&D\\installs\\flutter"')
+        equal(table.concat(commands, "\n"), 'dir /b /ad-l "C:\\R&D\\installs\\flutter"')
     end,
 }
 tests[#tests + 1] = {
@@ -910,7 +1243,7 @@ tests[#tests + 1] = {
             assert(git.checkoutHead("C:\\Tom&Jerry\\tmp"))
         end)
         equal(#commands, 5)
-        equal(commands[1], 'git init -q "C:\\Tom&Jerry\\tmp"')
+        equal(commands[1], 'git -c init.defaultRefFormat=files init -q "C:\\Tom&Jerry\\tmp"')
         for i = 2, #commands do
             equal(commands[i]:sub(1, 26), 'git -C "C:\\Tom&Jerry\\tmp" ')
         end
@@ -941,6 +1274,250 @@ tests[#tests + 1] = {
         rawset(io, "open", open)
         assert(ok, commands)
         equal(table.concat(commands, "\n"), 'dir /b /ad C:\\sdk\ngit -C "C:\\sdk\\R&D" rev-parse HEAD')
+    end,
+}
+
+tests[#tests + 1] = {
+    "an answer that is not the release index or a list of releases is reported as such",
+    function()
+        setup("linux", "amd64")
+        indexBody = "<html>"
+        local ok, err = pcall(PLUGIN.Available, PLUGIN, {})
+        assert(not ok and tostring(err):find("did not answer with Flutter's release index", 1, true), tostring(err))
+        equal(table.concat(sleeps, ","), "5,5")
+        local channelOk, channelErr = pcall(PLUGIN.PreInstall, PLUGIN, { version = "stable" })
+        assert(
+            not channelOk and tostring(channelErr):find("did not answer with Flutter's release index", 1, true),
+            tostring(channelErr)
+        )
+        setup("linux", "amd64")
+        gitcode = function()
+            return { status_code = 200, body = "gitcode error" }, nil
+        end
+        local ohosOk, ohosErr = pcall(PLUGIN.PreInstall, PLUGIN, { version = "3.41.10-ohos-1.0.0" })
+        assert(
+            not ohosOk and tostring(ohosErr):find("the releases response is not a JSON array", 1, true),
+            tostring(ohosErr)
+        )
+    end,
+}
+tests[#tests + 1] = {
+    "a channel takes its own entry of a release that another channel has too",
+    function()
+        setup("linux", "amd64")
+        fixture.releases = {
+            release("3.45.0", "x64", "stable", "same"),
+            release("3.44.0-0.9.pre", "x64", "beta", "same"),
+        }
+        fixture.current_release = { stable = "same", beta = "same" }
+        installed("beta", "3.44.0-0.9.pre", "x64")
+        installed("stable", "3.45.0", "x64")
+    end,
+}
+tests[#tests + 1] = {
+    "git fetch takes the remote and the ref as one word each",
+    function()
+        local git = require("git")
+        local commands = commandsOn("linux", "", function()
+            assert(git.fetch("/sdk", "https://mirror.example/?a=1&b/flutter.git", "refs/tags/3.44.0"))
+            assert(not git.fetch("/sdk", "https://github.com/flutter/flutter.git", "3.44.0;touch x"))
+        end)
+        equal(#commands, 1)
+        assert(commands[1]:find(" 'https://mirror.example/?a=1&b/flutter.git' refs/tags/3.44.0", 1, true), commands[1])
+    end,
+}
+tests[#tests + 1] = {
+    "git works on its own checkout where the environment names a repository",
+    function()
+        local git = require("git")
+        testEnvOverrides = { GIT_DIR = "C:\\app\\.git", GIT_INDEX_FILE = "x" }
+        local windows = commandsOn("windows", "", function()
+            git.checkoutHead("C:\\sdk")
+        end)
+        local linux = commandsOn("linux", "", function()
+            git.checkoutHead("/sdk")
+        end)
+        testEnvOverrides = nil
+        equal(windows[1], "set GIT_DIR=& set GIT_INDEX_FILE=& git -C C:\\sdk checkout -q FETCH_HEAD")
+        equal(linux[1], "unset GIT_DIR GIT_INDEX_FILE; git -C '/sdk' checkout -q FETCH_HEAD")
+        local real = realGit("git away from your repository")
+        if real == nil then
+            return
+        end
+        setup("linux", "amd64")
+        local origin, commit = real.repository("origin", "the release")
+        local app = real.repository("app", "my app")
+        gitcodeReleases = { { tag_name = "3.41.10-ohos-1.0.0", target_commitish = commit } }
+        local ok, result = real.install("3.41.10-ohos-1.0.0", {
+            VFOX_FLUTTER_OHOS_REPOSITORY = "file://" .. origin,
+            GIT_DIR = app .. "/.git",
+            GIT_INDEX_FILE = app .. "/.git/index",
+            GIT_DEFAULT_REF_FORMAT = "reftable",
+        })
+        local sdkHead, fingerprint = "", nil
+        if ok and result then
+            sdkHead = real.output("git -C '" .. result.url .. "' rev-parse HEAD")
+            fingerprint = require("manifest").fingerprintHead(result.url)
+        end
+        local appState =
+            real.output("(git -C '" .. app .. "' log --format=%s && git -C '" .. app .. "' status --short)")
+        real.remove()
+        assert(ok, tostring(result))
+        equal(sdkHead, commit)
+        -- The refs are files, which Fingerprint reads.
+        equal(fingerprint, commit)
+        equal(appState, "c")
+    end,
+}
+tests[#tests + 1] = {
+    "Fingerprint follows the .git file of a worktree, and finds an SDK a directory below",
+    function()
+        local real = realGit("a worktree")
+        if real == nil then
+            return
+        end
+        setup("linux", "amd64")
+        local manifest = require("manifest")
+        local origin = real.repository("origin", "sdk")
+        local git = "git -C '" .. origin .. "' -c user.name=t -c user.email=t@t "
+        local worktree = real.base .. "/worktree"
+        assert(real.run(git .. "worktree add -q '" .. worktree .. "' -b feature"))
+        assert(real.run("git -C '" .. worktree .. "' -c user.name=t -c user.email=t@t commit -q --allow-empty -m n"))
+        local expected = real.output("git -C '" .. worktree .. "' rev-parse HEAD")
+        local head = manifest.fingerprintHead(worktree)
+        -- The legacy drift check looks one directory down, with the find of any system.
+        local parent = real.base .. "/parent"
+        assert(real.run("mkdir -p '" .. parent .. "' && cp -r '" .. origin .. "' '" .. parent .. "/flutter-1'"))
+        RUNTIME = { osType = "darwin", archType = "arm64" }
+        local root = manifest.gitRoot(parent)
+        real.remove()
+        equal(head, expected)
+        equal(root, parent .. "/flutter-1")
+    end,
+}
+tests[#tests + 1] = {
+    "Detect leaves mise's links out and follows FVM_CACHE_PATH and XDG_DATA_HOME",
+    function()
+        setup("linux", "amd64")
+        dofile("hooks/detect.lua")
+        local base = os.tmpname()
+        os.remove(base)
+        local function sdk(root, version)
+            os.execute("mkdir -p '" .. root .. "/bin'")
+            for path, text in pairs({ ["/bin/flutter"] = "#!/bin/sh\n", ["/version"] = version }) do
+                local f = assert(io.open(root .. path, "wb"))
+                f:write(text)
+                f:close()
+            end
+        end
+        -- mise's directory for Flutter is a link here, as one to another disk would be
+        local mise = base .. "/xdg/mise/installs/flutter"
+        sdk(base .. "/disk/3.35.6-stable", "3.35.6")
+        os.execute("mkdir -p '" .. base .. "/xdg/mise/installs' && ln -s '" .. base .. "/disk' '" .. mise .. "'")
+        sdk(base .. "/cache/versions/3.44.0", "3.44.0")
+        sdk(base .. "/fvm2/versions/3.29.0", "3.29.0")
+        for _, link in ipairs({ "3", "3.35", "latest" }) do
+            os.execute("ln -s 3.35.6-stable '" .. mise .. "/" .. link .. "'")
+        end
+        testEnvOverrides = {
+            HOME = base .. "/home",
+            XDG_DATA_HOME = base .. "/xdg",
+            FVM_CACHE_PATH = base .. "/cache",
+            FVM_HOME = base .. "/fvm2",
+        }
+        local found = PLUGIN:Detect({}) or {}
+        testEnvOverrides = nil
+        os.execute("rm -rf '" .. base .. "'")
+        local paths = {}
+        for _, info in ipairs(found) do
+            table.insert(paths, (info.path:sub(#base + 2)))
+        end
+        table.sort(paths)
+        equal(
+            table.concat(paths, " "),
+            "cache/versions/3.44.0 fvm2/versions/3.29.0 xdg/mise/installs/flutter/3.35.6-stable"
+        )
+    end,
+}
+
+tests[#tests + 1] = {
+    "releases listed after the first v release stay listed",
+    function()
+        setup("linux", "amd64")
+        fixture.releases = {
+            release("3.44.0", "x64", "stable", "stable"),
+            release("v1.15.17", nil, "beta", "v"),
+            release("1.16.0-1.0.pre", nil, "dev", "late"),
+        }
+        local names = {}
+        for _, info in ipairs(PLUGIN:Available({ officialOnly = true })) do
+            table.insert(names, info.version)
+        end
+        equal(table.concat(names, " "), "3.44.0-x64 1.16.0-1.0.pre")
+    end,
+}
+tests[#tests + 1] = {
+    "every page of the OpenHarmony releases is read",
+    function()
+        setup("linux", "amd64")
+        local first, second = {}, {}
+        for i = 1, 100 do
+            first[i] = { tag_name = "3.7.12-ohos-0.0." .. i, target_commitish = string.rep("a", 40) }
+        end
+        second[1] = { tag_name = "3.41.10-ohos-1.0.0", target_commitish = string.rep("b", 40) }
+        gitcode = function(request)
+            gitcodeReleases = request.url:find("&page=2", 1, true) and second or first
+            return { status_code = 200, body = "gitcode releases" }, nil
+        end
+        local result, commands = withoutGit(function()
+            return PLUGIN:PreInstall({ version = "3.41.10-ohos-1.0.0" })
+        end)
+        equal(result.version, "3.41.10-ohos-1.0.0")
+        assert(table.concat(commands, "\n"):find(string.rep("b", 40), 1, true), "the commit was not fetched")
+        equal(#requests, 2)
+    end,
+}
+tests[#tests + 1] = {
+    "the checkout goes below the home vfox takes",
+    function()
+        local git = require("git")
+        testEnvOverrides = { HOME = "H:\\home", USERPROFILE = "C:\\Users\\tester" }
+        RUNTIME = { osType = "windows", archType = "amd64" }
+        local windows = git.workDir("3.47.4")
+        RUNTIME = { osType = "linux", archType = "amd64" }
+        local linux = git.workDir("3.47.4")
+        testEnvOverrides = { HOME = "H:\\home", VFOX_HOME = "D:\\vfox", USERPROFILE = "C:\\Users\\tester" }
+        RUNTIME = { osType = "windows", archType = "amd64" }
+        local moved = git.workDir("3.47.4")
+        testEnvOverrides = nil
+        equal(windows, "C:\\Users\\tester\\.vfox\\tmp\\3.47.4")
+        equal(linux, "H:\\home/.vfox/tmp/3.47.4")
+        equal(moved, "D:\\vfox\\.vfox\\tmp\\3.47.4")
+    end,
+}
+tests[#tests + 1] = {
+    "a GitHub mirror's password stays out of the output",
+    function()
+        setup("linux", "arm64")
+        fixture.releases = { release("3.44.0", "x64", "stable", "stable") }
+        testEnvOverrides = {
+            HOME = "/home/tester",
+            VFOX_FLUTTER_GITHUB_MIRROR = "https://me:secret@mirror.example/",
+        }
+        local write, printed = io.write, {}
+        rawset(io, "write", function(line)
+            table.insert(printed, line)
+        end)
+        local ok, result, commands = pcall(withoutGit, function()
+            return PLUGIN:PreInstall({ version = "3.44.0" })
+        end)
+        rawset(io, "write", write)
+        testEnvOverrides = nil
+        assert(ok, tostring(result))
+        assert(table.concat(commands, "\n"):find("https://me:secret@mirror.example/", 1, true), "not the mirror")
+        local output = table.concat(printed)
+        assert(output:find("https://***@mirror.example/https://github.com/", 1, true), output)
+        assert(not output:find("secret", 1, true), output)
     end,
 }
 

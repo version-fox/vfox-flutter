@@ -132,10 +132,11 @@ func verifyFirstRunMatchesOfficial(ctx context.Context, t *testing.T, ctr tc.Con
 	if flavor != "official" {
 		return
 	}
-	if code, _ := execRun(ctx, t, ctr, fmt.Sprintf("test -f %q/bin/cache/flutter_tools.snapshot", sdk)); code != 0 {
+	if strings.TrimSpace(execOK(ctx, t, ctr, "uname -m")) == "aarch64" {
 		t.Log("SKIP first-run rebuild check: no prebuilt flutter_tools.snapshot (source install)")
 		return
 	}
+	execOK(ctx, t, ctr, fmt.Sprintf("test -f %q/bin/cache/flutter_tools.snapshot", sdk))
 	out := execRetry(ctx, t, ctr, "flutter --disable-analytics", activated("flutter --disable-analytics"))
 	require.Contains(t, out, "Analytics reporting disabled", "flutter --disable-analytics")
 	require.NotContains(t, out, "Building flutter tool", "a fresh archive SDK must not rebuild the Flutter tool (issue #37)")
@@ -144,7 +145,7 @@ func verifyFirstRunMatchesOfficial(ctx context.Context, t *testing.T, ctr tc.Con
 
 // verifyToolchain boots the toolchain (pub.dev reachable) and checks the
 // dart/flutter versions agree with each other and the SDK checkout.
-func verifyToolchain(ctx context.Context, t *testing.T, ctr tc.Container, sdk string) {
+func verifyToolchain(ctx context.Context, t *testing.T, ctr tc.Container, version, sdk string) {
 	t.Helper()
 	execRetry(ctx, t, ctr, "pub.dev",
 		"curl --fail --silent --show-error --location --max-time 20 --output /dev/null https://pub.dev/api/packages/args")
@@ -153,6 +154,9 @@ func verifyToolchain(ctx context.Context, t *testing.T, ctr tc.Container, sdk st
 
 	head := strings.TrimSpace(execOK(ctx, t, ctr, fmt.Sprintf("git -C %q rev-parse HEAD", sdk)))
 	require.Contains(t, flutter, head[:10], "flutter --version revision")
+	// Flutter takes its version from the tags of a checkout: a git-based install
+	// without the release's tag reports 0.0.0-unknown.
+	require.Contains(t, flutter, "Flutter "+version+" ", "flutter --version release")
 
 	dartWant := common.ToolsDart(flutter)
 	if dartWant == "" {

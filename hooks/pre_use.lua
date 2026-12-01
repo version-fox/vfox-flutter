@@ -59,6 +59,27 @@ To upgrade to a newer version, use vfox directly:
     )
 end
 
+-- The installed version PreUse is asked about, by its name in `installedSdks`. vfox 1.0.0 to
+-- 1.0.3 list a single version there instead, under the plugin's name: the others are in the
+-- directories next to its own.
+local function installedSdk(installed, version)
+    local sdk = installed[version]
+    if sdk ~= nil then
+        return sdk
+    end
+    local one = installed[PLUGIN.name]
+    if one == nil or one.path == nil or one.version == nil then
+        return nil
+    end
+    local path, found = one.path:gsub("v%-" .. one.version:gsub("%p", "%%%0") .. "$", "v-" .. version)
+    if found == 1 then
+        return { path = path }
+    end
+    return nil
+end
+
+-- Returns nothing, which leaves the name to vfox: it then also takes a prefix of an installed
+-- name, such as `3.47`.
 function PLUGIN:PreUse(ctx)
     -- vfox 1.1.0 records the Fingerprint fact in the version's receipt and
     -- reports drift itself (`sdk.drift` after `vfox use` and in `vfox doctor`,
@@ -66,15 +87,14 @@ function PLUGIN:PreUse(ctx)
     -- warning as well would report the same problem twice, so the check below
     -- only runs on older vfox which never loads `hooks/fingerprint.lua`.
     if supportsFingerprint(ctx and ctx.runtimeVersion) then
-        return { version = ctx.version }
+        return
     end
-    local sdk = ctx.installedSdks and ctx.installedSdks[ctx.version]
+    local sdk = installedSdk(ctx.installedSdks or {}, ctx.version)
     if sdk == nil or sdk.path == nil or sdk.path == "" then
-        return { version = ctx.version }
+        return
     end
     local drifted, reason = manifest.checkDrift(sdk.path)
     if drifted then
         printDriftWarning(sdk.path, ctx.version, manifest.read(sdk.path), manifest.currentHead(sdk.path), reason)
     end
-    return { version = ctx.version }
 end

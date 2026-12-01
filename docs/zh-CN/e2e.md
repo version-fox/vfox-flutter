@@ -37,10 +37,10 @@ cd tests/e2e
 go test -v -timeout 55m -run TestE2E ./linux
 ```
 
-迭代时，用同样的办法缩小范围：
+这个模式也匹配 `TestE2EZshBrew`，它在 zsh 里通过 Homebrew 安装 vfox，这些变量里只读 `FLUTTER_VERSION`。迭代时缩小组合范围，并用 `TestE2E$` 把那个测试排除掉：
 
 ```bash
-VFOX_VERSION=latest FLAVOR=official MIRROR=default E2E_MAX_JOBS=1 go test -v -timeout 55m -run TestE2E ./linux
+VFOX_VERSION=latest FLAVOR=official MIRROR=default E2E_MAX_JOBS=1 go test -v -timeout 55m -run 'TestE2E$' ./linux
 ```
 
 在原生主机上，同样的命令也能用，前提有两个：Docker Engine（rootful 或 rootless）和 Go 1.26.8，这正是 CI 准备的环境。使用 rootless Docker 的用户要把 Docker 客户端指向自己的 socket（`export DOCKER_HOST="unix://$XDG_RUNTIME_DIR/docker.sock"`）；开发容器的 socket 挂载已经替你处理了这种情况。ARM64 上只运行 `official` flavor：OpenHarmony 没有发布 `linux-arm64` 的 Dart SDK（见 [ohos.md](ohos.md#限制)），所以 `ohos` flavor 在那里无法引导。
@@ -118,9 +118,15 @@ winget install --id Microsoft.PowerShell --source winget --exact
 winget install --id Git.Git --source winget --exact
 # 按需配置 Git。
 winget install --id GoLang.Go --source winget --exact
+```
+
+3. 在新打开的、以管理员身份启动的 PowerShell 7 中执行（它能找到 Git 和 Go，并且可能要启动引擎）：
+
+```powershell
 git clone git@github.com:version-fox/vfox-flutter.git
 cd ./vfox-flutter/
 pwsh -NoProfile -File .\tests\e2e\windows\install-docker-arm64.ps1
+$env:Path = "C:\vfox-docker\bin;$env:Path"
 New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\.docker\cli-plugins" | Out-Null
 
 curl.exe -fsSL `
@@ -130,7 +136,7 @@ curl.exe -fsSL `
 docker compose -f tests/e2e/windows/compose.arm64.yaml run --rm --build e2e
 ```
 
-在 arm64 上，构建引擎用的也是 Go，所以 `install-docker-arm64.ps1` 要在运行套件之前先运行；之后 compose 的运行器镜像会带着它自己固定版本的 Go 来跑测试，主机上的 Go 不会再用到。这个脚本把引擎的二进制放在 `C:\vfox-docker\bin`，之后的运行只要它们与脚本固定的版本一致就会复用（CI 缓存的就是这个目录）；`-DataRoot` 可以把引擎的镜像和容器从默认的 `C:\vfox-docker\data` 挪到别处。要缩小运行范围，在 compose 命令前面加上 `$env:VFOX_VERSION = 'latest'; $env:FLAVOR = 'official'`，和其他平台一样。
+在 arm64 上，构建引擎用的也是 Go，所以 `install-docker-arm64.ps1` 要在运行套件之前先运行；之后 compose 的运行器镜像会带着它自己固定版本的 Go 来跑测试，主机上的 Go 不会再用到。这个脚本把引擎的二进制放在 `C:\vfox-docker\bin`，之后的运行只要它们与脚本固定的版本一致就会复用（CI 缓存的就是这个目录）；`-DataRoot` 可以把引擎的镜像和容器从默认的 `C:\vfox-docker\data` 挪到别处。脚本只把那个目录加进它自己进程的 `PATH`，所以上面的命令要把它加进当前 Shell 的 `PATH`。它启动的引擎是一个进程，不是服务：机器重启后，再运行一次脚本。要缩小运行范围，在 compose 命令前面加上 `$env:VFOX_VERSION = 'latest'; $env:FLAVOR = 'official'`，和其他平台一样。
 
 ## 本地检查
 

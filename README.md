@@ -69,9 +69,10 @@ and going back; trying a beta; a mirror in China; scripts and IDEs; and ARM64 ma
 
 A version is a release as `vfox search flutter` prints it: `3.47.4`, or a beta such as
 `3.50.0-0.1.pre`. `-x64` or `-arm64` after it asks for that architecture instead of the
-machine's, and `stable` and `beta` stand for the release the channel points to. Versions are
-matched whole, so `flutter@3.47` does not select the newest 3.47.x. `vfox use`, `vfox uninstall`
-and `vfox exec` take the name that is installed, as `vfox list flutter` shows it.
+machine's, and `stable` and `beta` stand for the release the channel points to. `vfox install`
+matches versions whole, so `flutter@3.47` does not install the newest 3.47.x. `vfox use`,
+`vfox uninstall` and `vfox exec` take the name that is installed, as `vfox list flutter` shows it.
+Unreleased: `vfox use` also takes the start of one, such as `flutter@3.47`.
 `flutter@latest` is the first line of the list, the newest stable release. See
 [docs/versions.md](docs/versions.md) for the names, how installs are named and the order of the
 list.
@@ -97,7 +98,8 @@ releases that run with a native Dart SDK. See [docs/arm64.md](docs/arm64.md) for
 ## Mirror
 
 `FLUTTER_STORAGE_BASE_URL` selects a mirror such as CFUG's or CERNET's for the release index and the
-archives, and `VFOX_FLUTTER_GITHUB_MIRROR` one for the GitHub clone of the source installs. See
+archives, and `VFOX_FLUTTER_GITHUB_MIRROR` one for the GitHub clone of the source installs.
+Unreleased: `VFOX_FLUTTER_OHOS_REPOSITORY` one for the code of OpenHarmony builds. See
 [docs/mirror.md](docs/mirror.md) for details.
 
 ## OpenHarmony builds

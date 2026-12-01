@@ -15,14 +15,20 @@
 local http = require("http")
 local json = require("json")
 local git = require("git")
+local shell = require("shell")
 
 require("util")
 
 -- The fork tags its releases `3.41.10-ohos-1.0.0`, and, since 2026-10-15, `3.41.9+ohos-1.0.2`.
 local MARKERS = { "-ohos-", "+ohos-" }
 local REPO = "CPF-Flutter/flutter_flutter"
-local RELEASES_URL = "https://gitcode.com/api/v5/repos/%s/releases?per_page=100"
+local PAGE_SIZE = 100
+local RELEASES_URL = "https://gitcode.com/api/v5/repos/%s/releases?per_page=" .. PAGE_SIZE
+-- The releases come oldest first, a page at a time. Ten pages are far more than there are.
+local MAX_PAGES = 10
 local CLONE_URL = "https://gitcode.com/%s.git"
+-- Another repository to fetch a build from, such as a mirror of your own.
+local REPOSITORY_ENV = "VFOX_FLUTTER_OHOS_REPOSITORY"
 local NOTE = "OpenHarmony"
 -- Installing an OpenHarmony build cannot go on without the releases, so it waits for them:
 -- five attempts, ten seconds apart. HTTP 429 (rate limited) waits progressively longer, so
@@ -52,13 +58,18 @@ local function isRateLimited(resp, err)
     return err == nil and resp ~= nil and resp.status_code == 429
 end
 
-local function releases(policy)
+local function releasesPage(policy, page)
+    local url = RELEASES_URL:format(REPO)
+    if page > 1 then
+        url = url .. "&page=" .. page
+    end
     local lastErr = "unknown error"
     for attempt = 1, policy.attempts do
-        local resp, err = http.get({ url = RELEASES_URL:format(REPO) })
+        local resp, err = http.get({ url = url })
         if err == nil and resp ~= nil and resp.status_code == 200 then
-            local body = json.decode(resp.body)
-            if type(body) == "table" then
+            local ok, body = pcall(json.decode, resp.body)
+            -- An array: an error object, which gitcode.com can send with a status of 200, is not.
+            if ok and type(body) == "table" and (body[1] ~= nil or next(body) == nil) then
                 return body
             end
             lastErr = "the releases response is not a JSON array"
@@ -78,6 +89,24 @@ local function releases(policy)
         end
     end
     return nil, lastErr
+end
+
+-- Every release, or nil and the reason when a page could not be read.
+local function releases(policy)
+    local all = {}
+    for page = 1, MAX_PAGES do
+        local body, err = releasesPage(policy, page)
+        if body == nil then
+            return nil, err
+        end
+        for _, info in ipairs(body) do
+            table.insert(all, info)
+        end
+        if #body < PAGE_SIZE then
+            break
+        end
+    end
+    return all
 end
 
 -- The OpenHarmony releases as `Available` entries, or nil and the reason when gitcode.com
@@ -102,6 +131,38 @@ function M.list()
     return result
 end
 
+-- A commit hash, which pins the code that git fetches. The API could name a branch instead.
+local function isCommitHash(name)
+    return name:match("^%x+$") ~= nil and (#name == 40 or #name == 64)
+end
+
+-- Where to fetch a release's code from, gitcode.com or the repository that
+-- VFOX_FLUTTER_OHOS_REPOSITORY names, and that address as it is shown. git checks what it
+-- receives against a commit hash, so another repository can only hand out the code of the
+-- release gitcode.com names. A branch it could point anywhere, and is refused there.
+local function repository(commit)
+    local address = os.getenv(REPOSITORY_ENV)
+    if address == nil or address == "" then
+        local url = CLONE_URL:format(REPO)
+        return url, url
+    end
+    local shown = shell.redact(address)
+    if not isCommitHash(commit) then
+        error(REPOSITORY_ENV .. " needs the release to name a commit hash, and gitcode.com names " .. commit)
+    end
+    -- git runs in the checkout, and would take a relative path as one inside it.
+    -- A `~` the shell would not expand, as in quotes, is a directory of that name.
+    if not (address:find("://", 1, true) or address:match("^[^/\\]+:") or address:match("^[/\\]")) then
+        error(REPOSITORY_ENV .. " needs a URL or an absolute path, not " .. shown)
+    end
+    if shell.address(address) == nil then
+        error("cmd.exe cannot take the address in " .. REPOSITORY_ENV .. ": " .. shown)
+    end
+    io.write(string.format("Using OpenHarmony repository %s\n", shown))
+    io.flush()
+    return address, shown
+end
+
 function M.checkout(version, requestedArch)
     if requestedArch ~= nil then
         error("flutter " .. version .. " has no architecture variants")
@@ -124,16 +185,24 @@ function M.checkout(version, requestedArch)
     if dir == nil then
         error("cannot resolve the vfox home directory")
     end
-    local cloneUrl = CLONE_URL:format(REPO)
+    local address, shown = repository(commit)
+    -- Without a commit hash, the release's own tag is what holds its code.
+    local ref = isCommitHash(commit) and commit or "refs/tags/" .. version
     git.resetDir(dir)
     if not git.init(dir) then
         error("failed to initialize git in " .. dir .. " (is git installed?)")
     end
-    if not git.fetch(dir, cloneUrl, commit) then
-        error("failed to fetch " .. commit .. " from " .. cloneUrl)
+    if not git.fetch(dir, address, ref) then
+        error("failed to fetch " .. ref .. " from " .. shown)
     end
     if not git.checkoutHead(dir) then
         error("failed to check out " .. commit .. " in " .. dir)
+    end
+    -- The tag of the release, made in the checkout: Flutter takes its version from the tags of
+    -- the checkout, and without one reports 0.0.0-unknown, which fails `flutter pub get` for
+    -- every app that asks for a Flutter version.
+    if not git.tagHead(dir, version) then
+        error("failed to tag " .. commit .. " as " .. version .. " in " .. dir)
     end
     if not git.hasEnginePin(dir) then
         error("the checkout at " .. commit .. " has no engine version pin")

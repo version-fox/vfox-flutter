@@ -70,10 +70,12 @@ cd tests/e2e
 go test -v -timeout 55m -run TestE2E ./linux
 ```
 
-Scope it down while iterating the same way:
+That pattern also matches `TestE2EZshBrew`, which installs vfox through Homebrew in zsh
+and reads `FLUTTER_VERSION` of the variables only. Scope the combinations down while
+iterating, and leave that test out with `TestE2E$`:
 
 ```bash
-VFOX_VERSION=latest FLAVOR=official MIRROR=default E2E_MAX_JOBS=1 go test -v -timeout 55m -run TestE2E ./linux
+VFOX_VERSION=latest FLAVOR=official MIRROR=default E2E_MAX_JOBS=1 go test -v -timeout 55m -run 'TestE2E$' ./linux
 ```
 
 On a native host the same command works with two prerequisites — Docker
@@ -190,9 +192,16 @@ winget install --id Microsoft.PowerShell --source winget --exact
 winget install --id Git.Git --source winget --exact
 # Configure Git appropriately.
 winget install --id GoLang.Go --source winget --exact
+```
+
+3. Execute in a new PowerShell 7 with administrator privileges, which finds Git and Go and
+   may start the engine,
+
+```powershell
 git clone git@github.com:version-fox/vfox-flutter.git
 cd ./vfox-flutter/
 pwsh -NoProfile -File .\tests\e2e\windows\install-docker-arm64.ps1
+$env:Path = "C:\vfox-docker\bin;$env:Path"
 New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\.docker\cli-plugins" | Out-Null
 
 curl.exe -fsSL `
@@ -208,6 +217,9 @@ Go for the tests, and the host Go is not used again. The script keeps the
 engine binaries in `C:\vfox-docker\bin` and reuses them on later runs while
 they match its pinned version (CI caches that directory); `-DataRoot` moves
 the engine's images and containers off the default `C:\vfox-docker\data`.
+The script adds that directory to the `PATH` of its own process only, which is why
+the commands above add it to the shell's. The engine it starts is a process, not a
+service: after a restart of the machine, run the script again.
 Scope the run down with
 `$env:VFOX_VERSION = 'latest'; $env:FLAVOR = 'official'` in front of the
 compose command, as on the other platforms.

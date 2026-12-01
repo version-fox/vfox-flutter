@@ -58,8 +58,9 @@ func setupVfox(ctx context.Context, t *testing.T, ctr tc.Container, vfoxVersion 
 			"git clone --depth 1 https://github.com/version-fox/vfox %q/src && (cd %q/src && CGO_ENABLED=0 go build -trimpath -o /usr/local/bin/vfox .)",
 			work, work))
 	} else {
+		// pipefail: a download that fails would else pass as a script that did nothing.
 		execOK(ctx, t, ctr,
-			"curl --fail --silent --show-error --location https://raw.githubusercontent.com/version-fox/vfox/main/install.sh | bash")
+			"set -o pipefail; curl --fail --silent --show-error --location https://raw.githubusercontent.com/version-fox/vfox/main/install.sh | bash")
 	}
 	execOK(ctx, t, ctr, fmt.Sprintf(
 		"(cd /e2e && zip -qr %q/flutter.zip metadata.lua hooks lib) && vfox add flutter --source %q/flutter.zip",

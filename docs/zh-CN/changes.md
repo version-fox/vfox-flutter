@@ -8,6 +8,17 @@
 
 - Windows：目录名里的 `&` 不会再让插件的命令在那里结束，名字的剩余部分也不会再被当成另一条命令执行。以前的版本只给带空格的路径加引号（[#57](https://github.com/version-fox/vfox-flutter/pull/57)）。现在，只要路径里有可能被 cmd.exe 当成名字以外东西的字符，就加引号，所以 `vfox link --detect flutter` 能找到 `C:\R&D` 这类目录下的 SDK。带 `%`、双引号或控制字符的路径不会放上命令行：`--detect` 跳过它，源码安装打印一条[提示](troubleshooting.md#源码安装linux-arm64-和-windows-arm64)后停下。vfox 1.0.12 及更老的版本无法传递加了引号的路径。
 - Windows：vfox 的输入不是控制台时（比如 CI），插件在重试之间也会等待了（[#58](https://github.com/version-fox/vfox-flutter/pull/58)）。0.2.6 用 `timeout /t` 等待，它在那种情况下立刻退出：gitcode.com 一限流，安装 OpenHarmony 构建版本就失败，发布索引也会被接连请求三次。见 [troubleshooting.md](troubleshooting.md#gitcodecom-被限流)。
+- 源码安装（Linux ARM64 和 Windows ARM64）和 OpenHarmony 构建版本能认出自己的版本了（[#58](https://github.com/version-fox/vfox-flutter/pull/58)）。0.2.6 不给它们打 git 标签，所以 `flutter --version` 显示 `0.0.0-unknown`，要求 Flutter 版本的应用执行 `flutter pub get` 会失败。源码安装现在还位于它渠道的分支上。已经装好的版本用 `vfox install --reinstall` 重装，见 [troubleshooting.md](troubleshooting.md#flutter-version-显示-000-unknown)。
+- `vfox link --detect flutter` 能找到 Flutter 3.38.0 及更新版本的 SDK 了（[#58](https://github.com/version-fox/vfox-flutter/pull/58)）。它们没有根目录的 `version` 文件，而 0.2.6 需要它。它还会看 `XDG_DATA_HOME`、`FVM_CACHE_PATH` 和 `FVM_HOME` 把 mise 和 FVM 的目录挪到的位置，并且不再登记 mise 的 `latest` 等链接，它们会挪到更新的版本上。
+- `vfox use flutter@3.47` 会选中一个以 `3.47.` 开头的已安装名字（[#58](https://github.com/version-fox/vfox-flutter/pull/58)）。0.2.6 把这个功能关掉了，见 [versions.md](versions.md#使用)。
+- 一个版本同时在两个渠道里时，`vfox install flutter@stable` 和 `flutter@beta` 取该渠道自己的条目，读取发布索引也像其他安装一样最多尝试三次（[#58](https://github.com/version-fox/vfox-flutter/pull/58)）。收到的内容不是索引时会照实说明，而不是以 Lua 错误失败。
+- `vfox search flutter` 多列出 13 个 2020 年 4 月的构建版本，比如 `1.18.0-dev.5.0`（[#58](https://github.com/version-fox/vfox-flutter/pull/58)）。Flutter 的索引把它们排在第一个带 `v` 前缀的版本之后，0.2.6 读到那里就停了。
+- 插件会读完 gitcode.com 上 OpenHarmony 发布版本的所有页（[#58](https://github.com/version-fox/vfox-flutter/pull/58)）。它们按从旧到新返回，每页 100 个，0.2.6 只读一页，所以第 100 个之后的版本会缺失（2026-12-01 时有 30 个）。
+- 在 `GIT_DIR` 等变量指向某个仓库时（比如 git hook 里），源码安装和 OpenHarmony 构建版本不会动那个仓库；git 默认使用 reftable 格式时，它们的 ref 仍存成文件，让 vfox 能检查改动（[#58](https://github.com/version-fox/vfox-flutter/pull/58)）。
+- Windows：`HOME` 和 `USERPROFILE` 不在同一个盘时，源码安装和 OpenHarmony 构建版本不会再在移动到位时失败（[#58](https://github.com/version-fox/vfox-flutter/pull/58)）。
+- `vfox doctor` 也能检查 `.git` 是文件的登记 SDK（比如 git worktree）；在 vfox 1.0.0 到 1.0.3 上，`vfox use` 会像其他老于 1.1.0 的版本一样对改动过的 SDK 发出警告（[#58](https://github.com/version-fox/vfox-flutter/pull/58)）。
+- `VFOX_FLUTTER_GITHUB_MIRROR` 里的用户名、密码和查询参数不再出现在插件的输出里（[#58](https://github.com/version-fox/vfox-flutter/pull/58)）。
+- `VFOX_FLUTTER_OHOS_REPOSITORY` 可以从另一个仓库拉取 OpenHarmony 构建版本，比如你自己维护的镜像（[#58](https://github.com/version-fox/vfox-flutter/pull/58)）。发布版本列表和每个版本的提交号仍然来自 gitcode.com，git 按这个提交号校验代码。见 [mirror.md](mirror.md#openharmony-仓库)。
 
 ## 0.2.6 (2026-11-10)
 

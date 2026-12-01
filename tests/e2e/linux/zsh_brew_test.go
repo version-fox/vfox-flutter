@@ -121,7 +121,10 @@ func TestE2EZshBrew(t *testing.T) {
 		t.Fatal(err)
 	}
 	platform := "linux/" + arch
-	image := "vfox-flutter-e2e:linux-" + arch
+	// A tag of its own: TestE2E builds the same Dockerfile at the same time, and
+	// while its build moves a shared tag, the tag can be missing for a moment and
+	// Docker is asked to pull it.
+	image := "vfox-flutter-e2e:linux-zsh-" + arch
 
 	here, err := filepath.Abs(".")
 	if err != nil {
@@ -140,13 +143,14 @@ func TestE2EZshBrew(t *testing.T) {
 		},
 		Started: true,
 	})
+	// Registered before the check: a container that failed to start exists too.
+	// sleep infinity, as PID 1, ignores SIGTERM: kill right away.
+	common.Cleanup(t, func() {
+		_ = tc.TerminateContainer(ctr, tc.StopTimeout(0))
+	})
 	if err != nil {
 		t.Fatalf("start container: %v", err)
 	}
-	// sleep infinity, as PID 1, ignores SIGTERM: kill right away.
-	common.Cleanup(t, func() {
-		_ = ctr.Terminate(context.Background(), tc.StopTimeout(0))
-	})
 
 	ctx, cancel := context.WithTimeout(ctx, zshBrewTimeout)
 	defer cancel()
@@ -192,10 +196,12 @@ func installBrewViaZsh(ctx context.Context, t *testing.T, ctr tc.Container) {
 	t.Helper()
 	// Driven from zsh on purpose: the issue flow installs Homebrew from a zsh
 	// terminal, so the parent shell here is `zsh -c` (the payload itself
-	// re-execs bash, exactly like the official installer snippet pasted into
-	// a zsh prompt).
+	// re-execs bash, like the official installer snippet pasted into a zsh
+	// prompt). The script is downloaded first: inside the snippet's `$(curl)`,
+	// a failed download runs an empty script, which succeeds and is not retried.
 	execZshRetry(ctx, t, ctr, "install homebrew via zsh",
-		`NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"`,
+		`installer=$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh) && `+
+			`NONINTERACTIVE=1 /bin/bash -c "$installer"`,
 		false)
 	execOK(ctx, t, ctr, "test -x "+shQuote(zshBrewBin)+" && "+shQuote(zshBrewBin)+" --version")
 	// Brew shellenv must come before the vfox hook so fresh shells find brew

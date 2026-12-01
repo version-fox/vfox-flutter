@@ -108,16 +108,25 @@ Installing one:
    home directory when `VFOX_HOME` is not set (`~/.vfox/tmp/3.47.4`, and for
    `3.47.4-arm64` `~/.vfox/tmp/3.47.4-arm64`),
 2. runs `git init` there and sets `core.longpaths=true` and `core.autocrlf=false`,
-3. runs `git fetch --depth 1 https://github.com/flutter/flutter.git refs/tags/3.47.4`,
-   up to three times,
-4. checks out `FETCH_HEAD` and checks that `bin/internal/engine.version` exists,
+3. runs `git fetch --depth 1 https://github.com/flutter/flutter.git
+   refs/tags/3.47.4:refs/tags/3.47.4`, up to three times,
+4. checks it out on a branch named after the release's channel (`stable`, `beta` or
+   `dev`) and checks that `bin/internal/engine.version` exists,
 5. hands the directory to vfox, which moves it to the install location (vfox prints
    `Moving ... to ...`).
 
-The result is a shallow clone of one commit, checked out at a tag and not on a branch.
-It is about 225 MB, and fetching it for 3.47.7 took 10 seconds on a fast connection. That
-checkout is also why `flutter --version` on such an install says `channel [user-branch]`
-and `unknown source`, and not `channel stable`.
+The result is a shallow clone of one commit, with the release's tag, on the branch of its
+channel. It is about 225 MB, and fetching it for 3.47.7 took 10 seconds on a fast
+connection. `flutter --version` reports the release and its channel, such as
+`Flutter 3.47.4 • channel stable`. The checkout has no `origin` remote, so it also says
+`unknown source`, and `flutter doctor` warns `Unknown upstream repository`: with the
+remote, Flutter's check for a newer version would run `git fetch --tags`, which pulls the
+whole history into the shallow clone (more than 400 MB, measured on 2026-12-01).
+
+Unreleased: release 0.2.6 and older fetch no tag and check out no branch. Their source
+installs report `0.0.0-unknown` on `channel [user-branch]`, and `flutter pub get` fails for
+an app that asks for a Flutter version, see
+[troubleshooting.md](troubleshooting.md#flutter-version-says-000-unknown).
 
 A failed install leaves the directory behind. The next install of the same name starts
 by deleting it, and it is safe to delete yourself.

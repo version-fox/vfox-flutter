@@ -35,29 +35,33 @@ vfox 加载 `metadata.lua`，在命令需要时调用 hook，并把 `PLUGIN` 和
 | --- | --- |
 | `vfox search flutter` | `Available` |
 | `vfox install flutter@3.47.4` | `PreInstall` 返回包，并自己调用 `Available` 来找它。vfox 下载、验证并解压，然后调用 `PostInstall`。vfox 1.1.0 及更新的版本随后把 `Fingerprint` 事实记进收据 |
-| `vfox use flutter@3.47.4` | vfox 1.1.0 及更新的版本比对 `Fingerprint` 事实并报告 `sdk.drift`。更老的 vfox 运行 `PreUse`，它检查 SDK 并返回名字。`EnvKeys` 提供 `PATH` |
+| `vfox use flutter@3.47.4` | `PreUse` 什么也不返回，于是已安装的名字由 vfox 自己找，给开头部分也行。vfox 老于 1.1.0 时它会先检查 SDK。vfox 1.1.0 及更新的版本则比对 `Fingerprint` 事实并报告 `sdk.drift`。`EnvKeys` 提供 `PATH` |
 | `vfox uninstall flutter@3.47.4` | 没有，名字必须准确 |
 
 ## 容易踩坑的约定
 
 - `Available` 为每个名字返回一个表，里面有 `version`、`url`、`sha256`、`key`、`note` 和 `addition`。`key` 是这个版本的 git 提交，渠道就是靠它找到自己的版本：索引里的 `current_release.stable` 是一个提交，`PreInstall` 取 `key` 等于这个提交的条目。`note` 是渠道，显示在圆括号里。`addition` 是 Dart 版本，显示在方括号里。`source = true` 是插件自己给 `-arm64` 源码安装做的标记。
-- `PreInstall` 返回 `version`、`url` 和 `sha256`。`version` 会成为安装的名字。除非请求带了架构后缀，名字里就不带后缀（`3.47.4` 还是 `3.47.4`，`3.47.4-x64` 还是 `3.47.4-x64`），渠道则换成它代表的版本。源码安装返回的 `url` 是本地目录的路径，没有校验和，由 vfox 把这个目录移动到位。
+- `PreInstall` 返回 `version`、`url` 和 `sha256`。`version` 会成为安装的名字。除非请求带了架构后缀，名字里就不带后缀（`3.47.4` 还是 `3.47.4`，`3.47.4-x64` 还是 `3.47.4-x64`），渠道则换成它代表的版本。源码安装返回的 `url` 是本地目录的路径，没有校验和，由 vfox 把这个目录移动到位。vfox 用改名的方式移动文件，跨文件系统会失败，所以这个目录放在 vfox 所用的主目录下（见 `lib/git.lua`）。
 - `PreInstall` 调用的是 `self:Available({ officialOnly = true })`，所以用不到 vfox 对列表的 12 小时缓存。每次安装都要读索引。`officialOnly` 会略去 OpenHarmony 发布版本：官方版本的安装用不着它们，而且它们来自的 API 被 gitcode.com 限流。vfox 用它自己的上下文调用 `Available`（`vfox search`，以及 `vfox install` 的 `latest`），那样的列表里有它们。
 - `PreInstall` 对解析不了的名字返回 `nil`，vfox 会把它报告成 `no installable runtime provided`。失败时它会抛出错误：`error()` 的内容会出现在 `plugin [PreInstall] method error:` 那一行里。
 - 索引里有些版本不止列了一次。`hooks/available.lua` 里的 `newestPublications` 对一个版本的每个压缩包只保留最新（`release_date`）的那条，因为重新上传过的文件，只有最新那条的校验和才是对的（见 [troubleshooting.md](troubleshooting.md#checksum-error)）。不同的版本绝不会合并，在两个渠道里的版本各有一个压缩包，两条都保留。`table.sort` 不是稳定排序，所以比较函数必须能区分任意两个条目，否则相等的条目出来的顺序取决于整个输入，而 `PreInstall` 取第一个匹配的。为此比较函数最后还比较版本和渠道。
 - `PostInstall` 读取 `ctx.sdkInfo[PLUGIN.name]`。`pubspec.lock` 的修正放在 `pcall` 里，所以那里的失败永远不会让安装失败。旧的 `.vfox-manifest` 只在运行的 vfox 老于 1.1.0 时才写（`lib/util.lua` 里的 `supportsFingerprint`）：新版 vfox 把 `Fingerprint` 事实记在版本的收据里。
-- `Fingerprint` 把 SDK 检出所在的提交作为 `facts.head` 报告，只从文件读 `.git/HEAD`（以及它指向的 ref 或 `packed-refs`）：不跑进程，不访问网络，远快于 hook 要求的 50 毫秒。没有可检查的东西（没有 `.git`）时返回 nil，vfox 就保持安静。压缩包安装、源码安装和 OpenHarmony 构建版本都会报告，还带着 `.git` 的登记副本（Homebrew、mise、asdf、FVM、手动安装）也一样。`PreUse` 在 vfox 1.1.0 及更新的版本上跳过自己的漂移检查（`supportsFingerprint(ctx.runtimeVersion)`），以免同一处漂移报两次；更老的 vfox 保留插件自己的 `.vfox-manifest` 警告。
-- `Detect` 给 `vfox link --detect` 扫描那些人都知道的安装位置：macOS 上 Homebrew 的 Caskroom、mise（`$MISE_DATA_DIR`，否则 `~/.local/share/mise`）和 asdf（`$ASDF_DATA_DIR`，否则 `~/.asdf`）的安装目录、FVM 的 versions，以及几个手动安装的目录（Windows 上还有 `C:\src\flutter`）。`bin` 里有 `flutter`（或 `flutter.bat`）、根目录 `version` 文件写着 vfox 能拿来登记的名字，才算一个 SDK，备注里写它是在哪里找到的。`lib` 里的模块不能和 hook 同名：vfox 先搜 `hooks/` 再搜 `lib/`，所以 `require("detect")` 会载入 `hooks/detect.lua` 自己，造成循环，这就是模块放在 `lib/detect_sdk.lua` 的原因。
+- `Fingerprint` 把 SDK 检出所在的提交作为 `facts.head` 报告，只从文件读 `.git/HEAD`（以及它指向的 ref 或 `packed-refs`）：不跑进程，不访问网络，远快于 hook 要求的 50 毫秒。没有可检查的东西（没有 `.git`）时返回 nil，vfox 就保持安静。压缩包安装、源码安装和 OpenHarmony 构建版本都会报告，还带着 `.git` 的登记副本（Homebrew、mise、asdf、FVM、手动安装）也一样。`PreUse` 在 vfox 1.1.0 及更新的版本上跳过自己的漂移检查（`supportsFingerprint(ctx.runtimeVersion)`），以免同一处漂移报两次；更老的 vfox 保留插件自己的 `.vfox-manifest` 警告。vfox 1.0.0 到 1.0.3 只把一个已安装版本以插件名交给 `PreUse`，插件在它旁边找到所请求版本的目录。
+- `Detect` 给 `vfox link --detect` 扫描那些人都知道的安装位置：macOS 上 Homebrew 的 Caskroom、mise（`$MISE_DATA_DIR`，没有它时用 `$XDG_DATA_HOME/mise`，以及 `~/.local/share/mise`）和 asdf（`$ASDF_DATA_DIR` 和 `~/.asdf`）的安装目录、FVM 的 versions（`$FVM_CACHE_PATH`、`$FVM_HOME` 和 `~/fvm`），以及几个手动安装的目录（Windows 上还有 `C:\src\flutter`）。mise 的目录只取真正的目录：`latest` 和 `3.47` 这样的前缀是 mise 会挪到更新版本上的链接。`bin` 里有 `flutter`（或 `flutter.bat`）、记录的版本是 vfox 能拿来登记的名字，才算一个 SDK：先读 Flutter 工具写的 `bin/cache/flutter.version.json` 里的 `frameworkVersion`，否则读根目录的 `version` 文件，较新的版本没有它（3.47.4 的压缩包里就没有）。`0.0.0-unknown` 不算版本。备注里写它是在哪里找到的。`lib` 里的模块不能和 hook 同名：vfox 先搜 `hooks/` 再搜 `lib/`，所以 `require("detect")` 会载入 `hooks/detect.lua` 自己，造成循环，这就是模块放在 `lib/detect_sdk.lua` 的原因。
 - vfox 用 Go 的 `archive/tar` 解压 `.tar.xz`，它给文件打上的是解压时的时间，而不是压缩包里存的时间。官方的 `tar -xf` 流程会保留那些时间，于是 `packages/flutter_tools/pubspec.lock` 比 `pubspec.yaml` 新。vfox 安装之后，两者共用解压的时间，谁最后写入谁就显得更新，所以 `bin/internal/shared.sh` 可能发现 `pubspec.yaml` 比 `pubspec.lock` 新，在第一次运行时重新构建工具（`Building flutter tool...`）。`manifest.touchPubspecLock` 在所有平台上重写 `pubspec.lock`，把顺序恢复过来（[#37](https://github.com/version-fox/vfox-flutter/issues/37)）。源码安装按设计就要在第一次运行时构建工具。
 - Windows 上的命令行，在 vfox 1.0.13 及更新的版本里原样交给 `cmd.exe`（[vfox#712](https://github.com/version-fox/vfox/pull/712)），更老的版本会再加一层引号，于是加了引号的路径到 `git` 手里会带着引号。命令行上的每个路径都经过 `lib/shell.lua` 里的 `quote`。只由字母、数字、非 ASCII 字符和 `\ : . _ ~ + ' -` 组成的路径保持原样，两种版本上都能用。其他路径加双引号，让空格不会把它拆开，目录名里的 `&` 也不会结束命令；在更老的版本上这样的路径会失败，带空格的路径一直如此。cmd 在双引号里也会展开 `%NAME%`，所以带 `%`、双引号或控制字符的路径，`quote` 返回 `nil`，对应的命令不执行：`Detect` 和旧的漂移检查跳过这个目录，源码安装打印一条提示后停下。
-- `os.execute` 报告成功的方式，视所用的 Lua 而定，可能是 `0`，也可能是 `true`，`lib/git.lua` 里的 `exec` 两者都接受。插件在 `Fingerprint` 之外读取 `git` 的输出靠的是 `io.popen`（旧的漂移检查、源码安装的 `git` 命令），`Detect` 列安装目录也靠它；没有输出或失败的命令读出来是 `nil`，所以 `lib/manifest.lua` 里缺少 `git` 时不会有任何察觉。`Fingerprint` 本身从不用 `io.popen` 或 `os.execute`。
-- `lib/git.lua` 的工作目录依次取自 `VFOX_HOME`、`HOME`、`USERPROFILE`，再加上 `.vfox/tmp/<名称>`。设置了 `VFOX_HOME` 时就是 `$VFOX_HOME/.vfox/tmp/<名称>`，比 vfox 主目录低一层 `.vfox`。安装失败时这个目录不会被删除。
+- `os.execute` 报告成功的方式，视所用的 Lua 而定，可能是 `0`，也可能是 `true`，`lib/git.lua` 里的 `exec` 两者都接受。插件在 `Fingerprint` 之外读取 `git` 的输出靠的是 `io.popen`（旧的漂移检查，以及它用来对照的 `.vfox-manifest`），`Detect` 列安装目录也靠它；没有输出或失败的命令读出来是 `nil`，所以 `lib/manifest.lua` 里缺少 `git` 时不会有任何察觉。`Fingerprint` 本身从不用 `io.popen` 或 `os.execute`。
+- `lib/git.lua` 的工作目录取自 `VFOX_HOME`，否则取 vfox 自己所用的主目录（Windows 上是 `USERPROFILE`，其他系统是 `HOME`，另一个作为后备），再加上 `.vfox/tmp/<名称>`。设置了 `VFOX_HOME` 时就是 `$VFOX_HOME/.vfox/tmp/<名称>`，比 vfox 主目录低一层 `.vfox`。安装失败时这个目录不会被删除。
+- git hook 之类会用 `GIT_DIR` 等变量把某个仓库指给它运行的命令，这些变量的优先级高于 `-C`。设置了它们时，`git.command` 会在自己的命令行上去掉。`git init` 还要求把 ref 存成文件（`init.defaultRefFormat=files`），因为 `Fingerprint` 不靠 git 读它们，而 git 3.0 默认用 reftable。
 - `git` 用的是你的配置，只有 `git.init` 写进检出里的两项设置例外：`core.longpaths=true`，以及 `core.autocrlf=false`，因为全局的 `true` 会让 Flutter 的 shell 脚本带上 CRLF（见 [arm64.md](arm64.md#限制)）。在 Windows 上 `false` 写出的 CRLF 文件和 `true` 一样，因为那里的 `core.eol` 是 native。这是 git 本身的工作方式，我们在 Linux 上用 `core.eol=crlf` 和 Flutter 的 `.gitattributes`（第一条是 `* text=auto`）检查过：两种设置写出的文件同样是 CRLF，`bin/flutter` 则保持 LF。Windows ARM64 的容器测试装的就是这样的检出。拉取时会加上 `http.lowSpeedLimit=1000` 和 `http.lowSpeedTime=60`，`GIT_HTTP_LOW_SPEED_LIMIT` 和 `GIT_HTTP_LOW_SPEED_TIME` 可以覆盖它们。
+- 这个分支的发布版本从 gitcode.com 的接口按从旧到新返回，每页 100 个，`lib/ohos.lua` 读完所有页。不是 JSON 数组的回答算作请求失败，缺少 `releases` 和 `current_release` 的索引也一样（`lib/util.lua` 里的 `getReleaseIndex`）。
 - `lib/ohos.lua` 等 gitcode.com 有两种方式。安装构建版本需要发布版本列表，所以尝试五次：间隔 10 秒，遇到 HTTP 429 之后是 30、60、120 和 180 秒。列出它们只是给 `vfox search` 帮个忙，所以 `ohos.list()` 只尝试两次，间隔 2 秒，遇到 HTTP 429 就停，并返回 `nil` 和原因。然后 `Available` 往 stderr 写一行警告，再列出官方版本。
+- `VFOX_FLUTTER_OHOS_REPOSITORY` 替换的是 `lib/ohos.lua` 拉取代码的仓库，不是发布版本接口。提交号仍然来自 gitcode.com，而且必须是哈希值：git 会按它校验拉到的内容，所以另一个仓库换不进别的代码，换成分支名就能换。没有哈希值的发布版本只按标签从 gitcode.com 拉取。相对路径会被拒绝，因为 `git` 在检出目录里运行。普通 URL 原样放上命令行，这样在 Windows 上的 vfox 1.0.12 里也能用；其他的值经过 `shell.quote`。输出里的地址去掉了用户名、密码和查询参数（`shell.redact`），GitHub 镜像的地址也一样。
+- Flutter 从 `HEAD` 上的 git 标签读版本号，从分支读渠道。所以源码安装把该版本的标签拉到同名标签下，并在以渠道命名的分支上检出；OpenHarmony 安装给拉到的提交打上以发布版本命名的标签。两者都不加 `origin` 远端：有了远端，Flutter 检查新版本时会执行 `git fetch --tags`，把完整历史拉进浅克隆（2026-12-01 实测超过 400 MB）。
 - 标签名里含有 `-ohos-` 或 `+ohos-`，就是一个 OpenHarmony 发布版本（`ohos.isOhosVersion`）。
 - `source.list` 只对不早于 `OLDEST_NATIVE` 的版本提供 `-arm64` 源码安装，那是 Flutter 工具在这台机器上第一个用原生 Dart SDK 运行的版本，见[刷新 Dart SDK 表](#刷新-dart-sdk-表)。
 - `EnvKeys` 只设置 `PATH`，不设置 `FLUTTER_ROOT`。
-- Lua 没有 sleep，所以 `lib/util.lua` 里的 `sleep` 是 `os.execute("sleep N")`，Windows 上是 `ping -n N+1 127.0.0.1`，它每秒发一个包。那里不能用 `timeout /t`：输入不是控制台时（比如 CI），它会立刻退出。`hooks/available.lua` 和 `lib/ohos.lua` 里的重试靠 `sleep` 来等待。
+- Lua 没有 sleep，所以 `lib/util.lua` 里的 `sleep` 是 `os.execute("sleep N")`，Windows 上是 `ping -n N+1 127.0.0.1`，它每秒发一个包。那里不能用 `timeout /t`：输入不是控制台时（比如 CI），它会立刻退出。`lib/util.lua` 和 `lib/ohos.lua` 里的重试靠 `sleep` 来等待。
 
 ## 名称与排序
 
@@ -80,7 +84,7 @@ vfox 加载 `metadata.lua`，在命令需要时调用 hook，并把 `PLUGIN` 和
 
 1. OpenHarmony 的名字交给 `ohos.checkout`，它不接受后缀。
 2. `beta` 和 `stable` 从索引读出 `current_release`，把它的提交作为 `channelKey`。索引里没有写明的渠道，查找以 `nil` 结束。`dev` 不再是渠道，所以它被当作版本名查找，哪里也找不到。
-3. 它遍历 `Available`，取第一个提交等于 `channelKey`、或者名字等于请求，并且架构是所请求的（或者本机的）那个条目。没有架构元数据的条目，对不带后缀的请求会被留作 `legacy`，在没有别的匹配时返回。
+3. 它遍历 `Available`（请求渠道时先看该渠道的条目，因为一个版本可能同时在两个渠道里），取第一个提交等于 `channelKey`、或者名字等于请求，并且架构是所请求的（或者本机的）那个条目。没有架构元数据的条目，对不带后缀的请求会被留作 `legacy`，在没有别的匹配时返回。
 4. 源码条目交给 `source.checkout`，其他的返回 `url` 和 `sha256`。
 
 ## 测试
@@ -107,14 +111,23 @@ go run github.com/yuin/gopher-lua/cmd/glua@v1.1.1 tests/hooks_test.lua
 - 安装 OpenHarmony 构建版本时，会等过被限流的 gitcode.com（30、60、120 和 180 秒）；
 - 在 Windows 上，等待靠 `ping`，它不需要控制台；
 - 带 `+ohos-` 的 OpenHarmony 标签会被列出、排序并且可以安装，还会拒绝架构后缀；
+- `VFOX_FLUTTER_OHOS_REPOSITORY` 改变 OpenHarmony 构建版本的拉取来源，且只接受提交哈希；
+- 用真正的 `git`（没有就跳过）：OpenHarmony 构建版本是本地仓库里指定的提交，带着发布版本名的标签，从没有这个提交的仓库什么也拿不到；源码安装是该版本的标签，位于它渠道的分支上，没有远端；
+- `Detect` 读取 Flutter 工具记录的版本，较老的 SDK 读 `version` 文件；
 - 稳定版排在预发布版本之前，所以第一行是最新的稳定版；
 - 重新发布过的压缩包保留它最新的条目，不同的版本或渠道绝不会合并；
 - ARM64 的源码安装从第一个能用原生 Dart SDK 运行的版本开始；
 - 检出不会采用你 git 配置里的 `core.autocrlf`（这一项运行真正的 `git`，没有它就跳过）；
 - 不支持的 CPU 会在提示里点出名字；
-- 在 Windows 上，`Detect`、源码安装和旧的漂移检查的命令行会给不普通的路径加引号，带 `%`、双引号或控制字符的路径不执行命令。
+- 在 Windows 上，`Detect`、源码安装和旧的漂移检查的命令行会给不普通的路径加引号，带 `%`、双引号或控制字符的路径不执行命令；
+- `Fingerprint` 从文件读提交号，也能顺着 worktree 的 `.git` 文件或在下一层目录里读到；`PreUse` 把名字留给 vfox，只在 vfox 1.1.0 之前检查漂移；
+- `Detect` 认识各个管理器的目录结构和变量，跳过 mise 的链接，在 Windows 上按那里的方式列目录；
+- 不是发布索引或发布版本列表的回答会按实报告，OpenHarmony 发布版本的每一页都会读到；
+- 同一个版本在另一个渠道里也有时，渠道取它自己的条目；排在第一个 `v` 版本之后的版本仍然列出；
+- `git` 拿到的远端和 ref 各是一个词，环境变量指向某个仓库时它仍然操作自己的检出；
+- 工作目录放在 vfox 所用的主目录下，镜像地址里的密码不会打印出来。
 
-`Fingerprint` 的文件读取和 `PreUse` 的版本判断不在这个文件里，`Detect` 在（管理器布局、版本文件命名，以及 Windows 的目录列出）。源码安装和 OpenHarmony 构建版本也只测到它们的 `git` 命令为止。这些由容器测试覆盖，见 [e2e.md](e2e.md)。lint、许可证头和容器测试见 [e2e.md](e2e.md#本地检查)。
+漂移由容器测试从头到尾覆盖，见 [e2e.md](e2e.md)。lint、许可证头和容器测试见 [e2e.md](e2e.md#本地检查)。
 
 要单独调用一个 hook，vfox 1.0.13 及更新的版本有 `vfox plugin run`。它不会注册插件，`--os` 和 `--arch` 可以替另一个平台作答：
 
@@ -218,6 +231,7 @@ done
 - 只列出 Flutter 1.17 及以后的版本。
 - `OLDEST_NATIVE` 是 2026-10-21 取得的数据，不会跟随 Flutter 的存储或脚本变化。它只管 Dart SDK：插件不检查老版本在 ARM64 上的其他方面。
 - 失败的源码安装会把它的工作目录留下。
+- vfox 的 `storage.sdkPath` 和工作目录不在同一个文件系统时，源码安装和 OpenHarmony 构建版本会失败，见 [troubleshooting.md](troubleshooting.md#源码安装linux-arm64-和-windows-arm64)。
 - `vfox search` 只会把它打印出的名字标记为已安装，见 [versions.md](versions.md#搜索)。
 - 没有架构元数据的版本（稳定版 `1.22.6` 及更早的，以及到 `2.10.0-0.3.pre` 为止的预发布版本）在每台机器上装的都是 x64 压缩包，包括 ARM64 的 Linux 和 Windows，在那里它不能原生运行。
 - OpenHarmony 分支会改它的标签名（`-ohos-`，2026-10-15 起是 `+ohos-`）。带别的标记的名字不会被列出。

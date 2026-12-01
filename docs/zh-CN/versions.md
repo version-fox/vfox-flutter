@@ -12,7 +12,7 @@ vfox install flutter@stable              # stable 渠道当前指向的版本
 vfox install flutter@3.41.10-ohos-1.0.0  # OpenHarmony 构建版本
 ```
 
-版本必须整串匹配。`flutter@3.47` 和 `flutter@3` 不会选中最新的 3.47.x 或 3.x，而是报 `no installable runtime provided`。名字区分大小写（`flutter@Stable` 会失败），vfox 自己会去掉开头的 `v`，所以 `flutter@v3.47.4` 就是 `flutter@3.47.4`。
+`vfox install` 要求版本整串匹配。`flutter@3.47` 和 `flutter@3` 不会安装最新的 3.47.x 或 3.x，而是报 `no installable runtime provided`。名字区分大小写（`flutter@Stable` 会失败），vfox 自己会去掉开头的 `v`，所以 `flutter@v3.47.4` 就是 `flutter@3.47.4`。`vfox use` 还接受已安装名字的开头部分，见[使用](#使用)。
 
 ## 发布版本的名称
 
@@ -27,7 +27,7 @@ vfox install flutter@3.41.10-ohos-1.0.0  # OpenHarmony 构建版本
 | `3.41.10-ohos-1.0.0` | OpenHarmony 构建版本：这个分支 3.41.10 线上的 1.0.0 版，见 [ohos.md](ohos.md) |
 | `stable`、`beta` | 渠道，安装时会解析成一个具体的版本，见 [channels.md](channels.md) |
 
-插件列出的是 Flutter 1.17（2020 年 4 月）以后的版本。更早的版本 Flutter 带 `v` 前缀发布（`v1.12.13+hotfix.9` 是插件停下来的第一个），不提供安装。
+插件列出的是 Flutter 1.17（2020 年 4 月）以后的版本。更早的版本 Flutter 带 `v` 前缀发布（比如 `v1.12.13+hotfix.9`），不提供安装。
 
 ## 安装
 
@@ -78,17 +78,19 @@ vfox uninstall flutter@3.47.4-x64
 
 ## 使用
 
-`vfox use` 只认已安装的名字，原样匹配，不会补全，也不会搜索：
+`vfox use` 接受已安装的名字，或者它的开头部分：
 
 | 你执行 | 结果 |
 | --- | --- |
 | `vfox use flutter@3.47.4` | 选中 `3.47.4` |
 | `vfox use flutter@3.47.4-x64` | 选中 `3.47.4-x64` |
-| `vfox use flutter@3.47` | `flutter@3.47 is not installed` |
+| `vfox use flutter@3.47` | 选中一个以 `3.47.` 开头的已安装名字，见下文 |
 | `vfox use flutter@stable` | `flutter@stable is not installed`，见 [channels.md](channels.md) |
-| `vfox use flutter@latest` | `vfox list flutter` 的第一项，那个列表由 vfox 自己排序，所以装了 beta 的话它就是 beta |
+| `vfox use flutter@latest` | 选中 `vfox search flutter` 列出的第一个名字，比如 `3.47.7-x64`；没装它就以 `flutter@3.47.7-x64 is not installed` 失败 |
 
-用 `vfox use` 的参数选择作用域：`--global`、`--project` 或 `--session`。不带参数时，Linux 和 macOS 上是会话作用域，Windows 上是全局作用域。选择会写在这些地方：
+名字的开头部分以点号为界，所以 `flutter@3.47.4` 不会选中已安装的 `3.47.4-x64`。有几个名字符合时，vfox 按它自己的顺序取第一个：它比较点号之间的数字，`4-x64` 这样的段按 0 算。装了 `3.47.1` 和 `3.47.4-x64` 时，`flutter@3.47` 选中 `3.47.1`；装了 `3.47.0` 和 `3.47.0-0.4.pre` 时，选中的是预发布版本。在意选到哪个时，就写完整的名字。未发布：0.2.6 及更早的版本只接受完整的名字，`vfox use flutter@3.47` 以 `flutter@3.47 is not installed` 失败。
+
+用 `vfox use` 的参数选择作用域：`--global`、`--project` 或 `--session`。不带参数时是会话作用域。它需要 vfox 的 Shell hook：没有 hook 时，Windows 上的 vfox 会改用全局作用域并给出提示，Linux 和 macOS 上则以 `vfox requires hook support` 失败。选择会写在这些地方：
 
 | 作用域 | 写入位置 | `flutter` 来自 |
 | --- | --- | --- |
@@ -150,4 +152,4 @@ Using latest version: 3.47.7-x64
 
 有些版本会出现不止一次。它们在 Flutter 的索引里就不止一条：有的是从一个渠道晋升到另一个渠道，每个渠道各有一个压缩包（`2.13.0-0.1.pre` 在 beta 和 dev 里都有），这几行装出来的名字相同。有的是版本重新发布过，同一个压缩包对应两个校验和，插件只列其中最新的那条，也就是校验和与文件相符的那条（Flutter 重新发布过的有 `3.13.3`、`3.9.0-0.1.pre` 和 `3.17.0-0.0.pre` 这三个），见 [troubleshooting.md](troubleshooting.md#checksum-error)。
 
-列表有多长取决于机器。2026-10-21 的数量：Linux x64 是 455 个名字（430 个官方版本和 25 个 OpenHarmony 构建版本），macOS 是 717 个（692 个和 25 个，两种架构都在），Windows x64 是 453 个，Linux ARM64 和 Windows ARM64 分别是 743 个和 490 个，它们多出来的 288 个和 37 个是源码安装。列表比这短得多，说明插件有一部分数据来源没读到，见 [troubleshooting.md](troubleshooting.md#网络)。
+列表有多长取决于机器。2026-10-21 的数量：Linux x64 是 455 个名字（430 个官方版本和 25 个 OpenHarmony 构建版本），macOS 是 717 个（692 个和 25 个，两种架构都在），Windows x64 是 453 个，Linux ARM64 和 Windows ARM64 分别是 743 个和 490 个，它们多出来的 288 个和 37 个是源码安装。未发布：每个列表都多出 13 个 2020 年 4 月的构建版本，见 [changes.md](changes.md)。列表比这短得多，说明插件有一部分数据来源没读到，见 [troubleshooting.md](troubleshooting.md#网络)。

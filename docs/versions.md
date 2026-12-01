@@ -12,7 +12,7 @@ vfox install flutter@stable              # the release the stable channel points
 vfox install flutter@3.41.10-ohos-1.0.0  # an OpenHarmony build
 ```
 
-A version is matched as a whole. `flutter@3.47` and `flutter@3` do not select the newest 3.47.x or 3.x, they fail with `no installable runtime provided`. Names are case sensitive (`flutter@Stable` fails), and vfox itself drops a leading `v`, so `flutter@v3.47.4` is `flutter@3.47.4`.
+`vfox install` matches a version as a whole. `flutter@3.47` and `flutter@3` do not install the newest 3.47.x or 3.x, they fail with `no installable runtime provided`. Names are case sensitive (`flutter@Stable` fails), and vfox itself drops a leading `v`, so `flutter@v3.47.4` is `flutter@3.47.4`. `vfox use` also takes the start of an installed name, see [Using](#using).
 
 ## Release names
 
@@ -27,7 +27,7 @@ A release is named after the Flutter version it contains, as Flutter's release i
 | `3.41.10-ohos-1.0.0` | An OpenHarmony build: release 1.0.0 of the fork's 3.41.10 line, see [ohos.md](ohos.md) |
 | `stable`, `beta` | Channels, resolved to a release when you install, see [channels.md](channels.md) |
 
-The plugin lists the releases from Flutter 1.17 (April 2020) on. Flutter published its older releases with a `v` prefix (`v1.12.13+hotfix.9` is the first one the plugin stops at), and they are not offered.
+The plugin lists the releases from Flutter 1.17 (April 2020) on. Flutter published its older releases with a `v` prefix, such as `v1.12.13+hotfix.9`, and they are not offered.
 
 ## Installing
 
@@ -78,17 +78,19 @@ Each install lives in `cache/flutter/v-<name>/flutter-<name>/` under the vfox ho
 
 ## Using
 
-`vfox use` takes an installed name as it is. It does not complete or search:
+`vfox use` takes an installed name, or the start of one:
 
 | You run | Result |
 | --- | --- |
 | `vfox use flutter@3.47.4` | selects `3.47.4` |
 | `vfox use flutter@3.47.4-x64` | selects `3.47.4-x64` |
-| `vfox use flutter@3.47` | `flutter@3.47 is not installed` |
+| `vfox use flutter@3.47` | selects an installed name that starts with `3.47.`, see below |
 | `vfox use flutter@stable` | `flutter@stable is not installed`, see [channels.md](channels.md) |
-| `vfox use flutter@latest` | the first entry of `vfox list flutter`, which vfox sorts by itself, so it is a beta if you have one installed |
+| `vfox use flutter@latest` | selects the first name `vfox search flutter` lists, such as `3.47.7-x64`, and fails with `flutter@3.47.7-x64 is not installed` when that one is not |
 
-Pick the scope with `vfox use`'s flags: `--global`, `--project` or `--session`. Without a flag the scope is the session on Linux and macOS and the global one on Windows. Where the choice is written:
+The start of a name ends at a dot, so `flutter@3.47.4` does not select an installed `3.47.4-x64`. Of several names with that start, vfox takes the first in its own order: it compares the numbers between the dots and reads a part such as `4-x64` as 0. With `3.47.1` and `3.47.4-x64` installed `flutter@3.47` selects `3.47.1`, and with `3.47.0` and `3.47.0-0.4.pre` the pre-release. Write the whole name where it matters. Unreleased: release 0.2.6 and older take whole names only, and `vfox use flutter@3.47` fails with `flutter@3.47 is not installed`.
+
+Pick the scope with `vfox use`'s flags: `--global`, `--project` or `--session`. Without a flag the scope is the session. That takes vfox's shell hook: without it, vfox on Windows switches to the global scope and says so, and on Linux and macOS it fails with `vfox requires hook support`. Where the choice is written:
 
 | Scope | Written to | `flutter` comes from |
 | --- | --- | --- |
@@ -150,4 +152,4 @@ Using latest version: 3.47.7-x64
 
 A few versions appear more than once. They are in Flutter's index more than once, because a release was promoted from one channel to another and has an archive in each (`2.13.0-0.1.pre` is listed for beta and for dev), and the lines install the same name. A release that was published again has the same archive under two checksums, and the plugin lists only the newest entry of it, the one whose checksum matches the file (`3.13.3`, `3.9.0-0.1.pre` and `3.17.0-0.0.pre` are the three that Flutter published again), see [troubleshooting.md](troubleshooting.md#checksum-error).
 
-The length of the list depends on the machine. On 2026-10-21 it had 455 names on Linux x64 (430 official releases and 25 OpenHarmony builds), 717 on macOS (692 and 25, with both architectures), 453 on Windows x64, and 743 and 490 on Linux ARM64 and Windows ARM64, which add 288 and 37 source installs. A list that is much shorter than that means the plugin could not read part of its sources, see [troubleshooting.md](troubleshooting.md#network).
+The length of the list depends on the machine. On 2026-10-21 it had 455 names on Linux x64 (430 official releases and 25 OpenHarmony builds), 717 on macOS (692 and 25, with both architectures), 453 on Windows x64, and 743 and 490 on Linux ARM64 and Windows ARM64, which add 288 and 37 source installs. Unreleased: each list is 13 builds of April 2020 longer, see [changes.md](changes.md). A list that is much shorter than that means the plugin could not read part of its sources, see [troubleshooting.md](troubleshooting.md#network).

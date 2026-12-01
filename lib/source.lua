@@ -13,11 +13,14 @@
 -- limitations under the License.
 
 local git = require("git")
+local shell = require("shell")
 
 require("util")
 
 local REPO = "flutter/flutter"
 local CLONE_URL = "https://github.com/%s.git"
+-- The channels of Flutter's release index, which its branches are named after.
+local BRANCHES = { stable = true, beta = true, dev = true }
 
 local SOURCE_INSTALL_PLATFORMS = {
     ["linux/arm64"] = true,
@@ -82,7 +85,9 @@ function M.list(releases, osType, archType)
     return result
 end
 
-function M.checkout(baseVersion, versionName)
+-- Checks out the release `baseVersion` as an install named `versionName`. `channel` is its
+-- channel in Flutter's release index, whose branch the official archives are on.
+function M.checkout(baseVersion, versionName, channel)
     if type(baseVersion) ~= "string" or baseVersion == "" then
         return nil
     end
@@ -96,17 +101,24 @@ function M.checkout(baseVersion, versionName)
     local repoUrl = M.repoUrl()
     local cloneUrl = git.mirrorUrl(repoUrl)
     if cloneUrl ~= repoUrl then
-        io.write(string.format("Using GitHub mirror %s\n", cloneUrl))
+        io.write(string.format("Using GitHub mirror %s\n", shell.redact(cloneUrl)))
         io.flush()
     end
     git.resetDir(dir)
     if not git.init(dir) then
         error("failed to initialize git in " .. dir .. " (is git installed?)")
     end
-    if not git.fetch(dir, cloneUrl, "refs/tags/" .. baseVersion) then
-        error("failed to fetch tag " .. baseVersion .. " from " .. cloneUrl)
+    -- Into the tag of the same name, not into FETCH_HEAD alone: Flutter takes its version from
+    -- the tags of the checkout. Without one it reports 0.0.0-unknown, and `flutter pub get`
+    -- fails for every app that asks for a Flutter version.
+    local tag = "refs/tags/" .. baseVersion
+    if not git.fetch(dir, cloneUrl, tag .. ":" .. tag) then
+        error("failed to fetch tag " .. baseVersion .. " from " .. shell.redact(cloneUrl))
     end
-    if not git.checkoutHead(dir) then
+    -- On the branch of the channel, which is where Flutter reads the channel from. The `origin`
+    -- of the official archives is left out: with it, Flutter's check for a newer version runs
+    -- `git fetch --tags`, which pulls the whole history into this shallow checkout.
+    if not git.checkoutHead(dir, BRANCHES[channel] and channel) then
         error("failed to check out " .. baseVersion .. " in " .. dir)
     end
     if not git.hasEnginePin(dir) then

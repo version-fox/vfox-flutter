@@ -64,11 +64,18 @@ The plugin recognizes a release by `-ohos-` or `+ohos-` in the name of its tag.
 
 1. The plugin asks `https://gitcode.com/api/v5/repos/CPF-Flutter/flutter_flutter/releases`
    for the releases, up to five times, and finds the release by the name of its tag. Its
-   `target_commitish` is the commit to install.
+   `target_commitish` is the commit to install. Unreleased: it reads the list a page of 100 at
+   a time (release 0.2.6 reads the first page only, the oldest 100 releases), and when
+   `target_commitish` is not a commit hash it fetches the release's tag.
 2. It runs `git init` in `.vfox/tmp/<name>` under `$VFOX_HOME`, or under your home
    directory when `VFOX_HOME` is not set (`~/.vfox/tmp/3.41.10-ohos-1.0.0`), then
    `git fetch --depth 1 https://gitcode.com/CPF-Flutter/flutter_flutter.git <commit>`, up to
-   three times, and `git checkout FETCH_HEAD`.
+   three times, and `git checkout FETCH_HEAD`. Unreleased: `VFOX_FLUTTER_OHOS_REPOSITORY`
+   fetches the commit from another repository instead, see
+   [mirror.md](mirror.md#openharmony-repository). Unreleased: it also tags the commit with
+   the release's name, which is where `flutter --version` reads the version from. Releases
+   0.2.6 and older make no tag, see
+   [troubleshooting.md](troubleshooting.md#flutter-version-says-000-unknown).
 3. It checks that `bin/internal/engine.version` exists, and hands the directory to vfox,
    which moves it to the install location.
 
@@ -98,9 +105,11 @@ gitcode.com at all.
   from Huawei's OBS, so it needs a network connection.
 - **No checksum is verified.** Git history is the integrity check, and this is a
   third-party fork, so review its source before trusting it.
-- **Mirrors don't apply.** `FLUTTER_STORAGE_BASE_URL` and `VFOX_FLUTTER_GITHUB_MIRROR` (see [mirror.md](mirror.md)) only affect
-  official SDK downloads; OpenHarmony builds are cloned from gitcode, so both variables
-  are ignored.
+- **The mirrors of the official SDK don't apply.** `FLUTTER_STORAGE_BASE_URL` and
+  `VFOX_FLUTTER_GITHUB_MIRROR` (see [mirror.md](mirror.md)) only affect official SDK
+  downloads. OpenHarmony builds are cloned from gitcode, so both variables are ignored.
+  Unreleased: [`VFOX_FLUTTER_OHOS_REPOSITORY`](mirror.md#openharmony-repository) names
+  another repository for the code. The release list comes from gitcode.com all the same.
 - **Stalled clones are retried.** A fetch from gitcode that stalls (under 1 KB/s for a
   minute) is abandoned and retried, up to three attempts; `GIT_HTTP_LOW_SPEED_LIMIT` /
   `GIT_HTTP_LOW_SPEED_TIME` change the threshold.

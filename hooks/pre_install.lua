@@ -12,13 +12,24 @@
 -- See the License for the specific language governing permissions and
 -- limitations under the License.
 
-local http = require("http")
-local json = require("json")
 local manifest = require("manifest")
 local ohos = require("ohos")
 local source = require("source")
 
 require("util")
+
+-- The entries of `channel` first: a release can be in two channels at once, such as stable and
+-- beta, with an entry in each, and a request for one of them is for its own.
+local function inChannelFirst(entries, channel)
+    local first, rest = {}, {}
+    for _, info in ipairs(entries) do
+        table.insert(info.note == channel and first or rest, info)
+    end
+    for _, info in ipairs(rest) do
+        table.insert(first, info)
+    end
+    return first
+end
 
 function PLUGIN:PreInstall(ctx)
     local arg, requestedArch = splitVersionAndArch(ctx.version)
@@ -31,14 +42,7 @@ function PLUGIN:PreInstall(ctx)
     -- releases_<os>.json still publishes current_release.dev, but Flutter
     -- retired the dev channel and it stays at 2.13.0-0.1.pre.
     if arg == "beta" or arg == "stable" then
-        local resp, err = http.get({
-            url = getReleasesUrl(platform.osType),
-        })
-        if err ~= nil or resp.status_code ~= 200 then
-            error("get version failed: " .. tostring(err) .. " (status " .. tostring(resp and resp.status_code) .. ")")
-        end
-        local body = json.decode(resp.body)
-        channelKey = body.current_release[arg]
+        channelKey = getReleaseIndex(platform.osType).current_release[arg]
         if channelKey == nil then
             return nil
         end
@@ -47,7 +51,7 @@ function PLUGIN:PreInstall(ctx)
     local function package(info, version)
         local versionName = requestedArch and info.version or version
         if info.source then
-            return source.checkout(version, versionName)
+            return source.checkout(version, versionName, info.note)
         end
         return {
             version = versionName,
@@ -58,7 +62,11 @@ function PLUGIN:PreInstall(ctx)
 
     local legacy
     -- Official releases only: gitcode.com has nothing to say about them, and rate-limits its API.
-    for _, info in ipairs(self:Available({ officialOnly = true })) do
+    local entries = self:Available({ officialOnly = true })
+    if channelKey ~= nil then
+        entries = inChannelFirst(entries, arg)
+    end
+    for _, info in ipairs(entries) do
         local version, arch = splitVersionAndArch(info.version)
         local matches = channelKey and info.key == channelKey or (channelKey == nil and version == arg)
         if matches then

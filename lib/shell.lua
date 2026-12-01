@@ -19,6 +19,30 @@ local M = {}
 -- some punctuation. A forward slash is not part of it, because `dir` reads it as a switch.
 local PLAIN = "^[%w\128-\255\\:._~+'%-]+$"
 
+-- A URL of these characters means the same to both shells without quotes. `%` is part of it
+-- for the percent-encoding of URLs, which cmd.exe leaves as it is when no variable has that name.
+local PLAIN_URL = "^[%w:/%%._~@+%-]+$"
+
+-- An address that git fetches from, as one word of a command line: a plain URL stays bare, so
+-- that it also reaches vfox 1.0.12 and older on Windows, which cannot pass quotes on, and
+-- anything else is quoted as a path is. Nil where it cannot be one word.
+---@param address string
+---@return string?
+function M.address(address)
+    if address:find(PLAIN_URL) then
+        return address
+    end
+    return M.quote(address)
+end
+
+-- `address` as output may show it: without the user name and the password of a URL, and
+-- without its query, which is where tokens go.
+---@param address string
+---@return string
+function M.redact(address)
+    return (address:gsub("://[^/]*@", "://***@"):gsub("%?.*$", "?***"))
+end
+
 -- `path` as one word of a command line, or nil where it cannot be one.
 --
 -- On Windows the shell is cmd.exe. A path that is not PLAIN goes in double quotes, so that a
