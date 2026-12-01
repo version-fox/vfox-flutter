@@ -137,6 +137,30 @@ local function withoutGit(fn)
     return result, commands
 end
 
+-- An install of `version` as vfox runs it: PreInstall, then PostInstall in the directory it
+-- made for the install, `path`.
+local function runInstall(version, path)
+    local result = assert(PLUGIN:PreInstall({ version = version }), "no package selected for " .. version)
+    PLUGIN:PostInstall({
+        runtimeVersion = "1.1.0",
+        sdkInfo = { flutter = { path = path, version = result.version } },
+    })
+    return result
+end
+
+-- runInstall with every command succeeding and no git running. Returns what PreInstall
+-- returned and the commands.
+local function installWithoutGit(version)
+    local manifest = require("manifest")
+    local touch = manifest.touchPubspecLock
+    manifest.touchPubspecLock = function() end
+    local result, commands = withoutGit(function()
+        return runInstall(version, "/sdk")
+    end)
+    manifest.touchPubspecLock = touch
+    return result, commands
+end
+
 local function release(version, arch, channel, hash)
     return {
         version = version,
@@ -201,7 +225,8 @@ tests[#tests + 1] = {
             for _, version in ipairs(versions) do
                 found[version.version] = true
             end
-            assert(found["3.44.0-x64"] and found["3.44.0-arm64"] and found["2.10.0"])
+            assert(found["3.44.0-x64"] and found["3.44.0-arm64"])
+            assert(found[arch == "amd64" and "2.10.0" or "2.10.0-x64"], "the release without metadata")
             equal(versions[1].addition[1].version, "3.12.0")
         end
     end,
@@ -284,11 +309,26 @@ tests[#tests + 1] = {
     end,
 }
 tests[#tests + 1] = {
-    "legacy releases remain installable without inventing architecture variants",
+    "a release without architecture metadata is an x64 build",
     function()
-        setup("darwin", "arm64")
-        installed("2.10.0", "2.10.0", "legacy")
-        equal(PLUGIN:PreInstall({ version = "2.10.0-arm64" }), nil)
+        for _, platform in ipairs({ "darwin", "linux", "windows" }) do
+            setup(platform, "amd64")
+            installed("2.10.0", "2.10.0", "legacy")
+            installed("2.10.0-x64", "2.10.0-x64", "legacy")
+            equal(PLUGIN:PreInstall({ version = "2.10.0-arm64" }), nil)
+        end
+        for _, platform in ipairs({ "darwin", "windows" }) do
+            setup(platform, "arm64")
+            local names = {}
+            for _, info in ipairs(PLUGIN:Available({ officialOnly = true })) do
+                names[info.version] = true
+            end
+            assert(names["2.10.0-x64"] and not names["2.10.0"], "not listed as the x64 build it is")
+            installed("2.10.0-x64", "2.10.0-x64", "legacy")
+            equal(PLUGIN:PreInstall({ version = "2.10.0-arm64" }), nil)
+            local ok, err = pcall(PLUGIN.PreInstall, PLUGIN, { version = "2.10.0" })
+            assert(not ok and tostring(err):find("install flutter@2.10.0-x64 for it", 1, true), tostring(err))
+        end
     end,
 }
 tests[#tests + 1] = {
@@ -296,9 +336,12 @@ tests[#tests + 1] = {
     function()
         setup("darwin", "arm64")
         fixture.releases = { release("3.44.0", "x64", "stable", "stable") }
-        equal(PLUGIN:PreInstall({ version = "3.44.0" }), nil)
-        equal(PLUGIN:PreInstall({ version = "stable" }), nil)
+        for _, request in ipairs({ "3.44.0", "stable" }) do
+            local ok, err = pcall(PLUGIN.PreInstall, PLUGIN, { version = request })
+            assert(not ok and tostring(err):find("install flutter@3.44.0-x64 for it", 1, true), tostring(err))
+        end
         equal(PLUGIN:PreInstall({ version = "stable-arm64" }), nil)
+        equal(PLUGIN:PreInstall({ version = "3.45.0" }), nil)
         installed("stable-x64", "3.44.0-x64", "x64")
     end,
 }
@@ -315,10 +358,17 @@ tests[#tests + 1] = {
         end
         local first = git.fetch("/sdk", "https://example.invalid/flutter.git", "refs/tags/3.44.0")
         local second = git.fetch("/sdk", "https://example.invalid/flutter.git", "refs/tags/3.44.0")
+        -- asking whether the repository answers is tried as often
+        exits = { 1, 1, 0, 1, 1, 1 }
+        local reached = git.reaches("https://example.invalid/flutter.git")
+        local unreached = git.reaches("https://example.invalid/flutter.git")
         os.execute = execute
         equal(first, true)
         equal(second, false)
-        equal(#commands, 6)
+        equal(reached, true)
+        equal(unreached, false)
+        equal(#commands, 12)
+        assert(commands[7]:find("ls-remote https://example.invalid/flutter.git HEAD >/dev/null", 1, true), commands[7])
         local guard = "git -C '/sdk' -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=60 fetch "
         assert(commands[1]:find(guard, 1, true), commands[1])
     end,
@@ -411,10 +461,9 @@ tests[#tests + 1] = {
             end
             return { status_code = 200, body = "gitcode releases" }, nil
         end
-        local result, commands = withoutGit(function()
-            return PLUGIN:PreInstall({ version = "3.41.10-ohos-1.0.0" })
-        end)
+        local result, commands = installWithoutGit("3.41.10-ohos-1.0.0")
         equal(result.version, "3.41.10-ohos-1.0.0")
+        equal(result.url, nil)
         equal(calls, 5)
         equal(table.concat(sleeps, ","), "30,60,120,180")
         local fetch = "fetch -q --depth 1 https://gitcode.com/CPF-Flutter/flutter_flutter.git " .. string.rep("c", 40)
@@ -445,9 +494,7 @@ tests[#tests + 1] = {
         equal(#names, 9)
         equal(names[8], "3.41.10-ohos-1.0.0")
         equal(names[9], "3.41.9+ohos-1.0.2")
-        local result, commands = withoutGit(function()
-            return PLUGIN:PreInstall({ version = "3.41.9+ohos-1.0.2" })
-        end)
+        local result, commands = installWithoutGit("3.41.9+ohos-1.0.2")
         equal(result.version, "3.41.9+ohos-1.0.2")
         local fetched = false
         for _, command in ipairs(commands) do
@@ -480,10 +527,14 @@ tests[#tests + 1] = {
             end)
             -- Returned, not assigned to a local of this function: gopher-lua detaches the
             -- locals that closures share when an error is raised.
+            local manifest = require("manifest")
+            local touch = manifest.touchPubspecLock
+            manifest.touchPubspecLock = function() end
             local failure, commands = withoutGit(function()
-                local ok, err = pcall(PLUGIN.PreInstall, PLUGIN, { version = "3.41.10-ohos-1.0.0" })
+                local ok, err = pcall(runInstall, "3.41.10-ohos-1.0.0", "/sdk")
                 return not ok and tostring(err) or nil
             end)
+            manifest.touchPubspecLock = touch
             rawset(io, "write", write)
             testEnvOverrides = nil
             return failure == nil, failure, table.concat(commands, "\n"), table.concat(printed)
@@ -582,9 +633,15 @@ local function realGit(name)
         assert(self.run(git .. "commit -q -m c"))
         return dir, self.output(git .. "rev-parse HEAD")
     end
-    -- PreInstall with the plugin's commands run for real, quietly, in the scratch home, and
-    -- with `variables` set for the plugin and for its commands.
+    local installs = 0
+    -- An install with the plugin's commands run for real, quietly, in the scratch home, and
+    -- with `variables` set for the plugin and for its commands: PreInstall, then PostInstall in
+    -- an empty directory, as vfox makes it. Returns whether it worked, what PreInstall returned
+    -- or the error, and the directory.
     function self.install(version, variables)
+        installs = installs + 1
+        local dir = base .. "/sdks/" .. installs
+        assert(self.run("mkdir -p '" .. dir .. "'"))
         local exported = environment
         for name, value in pairs(variables) do
             exported = exported .. "export " .. name .. "='" .. value .. "'; "
@@ -596,11 +653,11 @@ local function realGit(name)
         rawset(os, "execute", function(command)
             return execute(exported .. command)
         end)
-        local ok, result = pcall(PLUGIN.PreInstall, PLUGIN, { version = version })
+        local ok, result = pcall(runInstall, version, dir)
         rawset(os, "execute", execute)
         rawset(io, "write", write)
         testEnvOverrides = nil
-        return ok, result
+        return ok, result, dir
     end
     function self.remove()
         execute("rm -rf '" .. base .. "'")
@@ -624,12 +681,12 @@ tests[#tests + 1] = {
         local function install(from)
             return git.install("3.41.9+ohos-1.0.2", { VFOX_FLUTTER_OHOS_REPOSITORY = "file://" .. from })
         end
-        local ok, result = install(mirror)
+        local ok, result, dir = install(mirror)
         local text, tags = "", ""
-        if ok and result then
-            text = git.output("cat '" .. result.url .. "/marker'")
+        if ok then
+            text = git.output("cat '" .. dir .. "/marker'")
             -- Flutter reads its version from the tags at HEAD.
-            tags = git.output("git -C '" .. result.url .. "' tag --points-at HEAD")
+            tags = git.output("git -C '" .. dir .. "' tag --points-at HEAD")
         end
         -- The other repository does not have the commit, so nothing of it is installed.
         local otherOk, otherResult = install(other)
@@ -641,37 +698,100 @@ tests[#tests + 1] = {
     end,
 }
 tests[#tests + 1] = {
-    "a source install is the release's tag on the branch of its channel, without a remote",
+    "a source install is the commit the release index names, tagged, on its channel's branch",
     function()
         local git = realGit("a source install")
         if git == nil then
             return
         end
         setup("linux", "arm64")
-        fixture.releases = { release("3.44.0-0.1.pre", "x64", "beta", "beta") }
         local source = require("source")
-        local origin = git.repository("origin", "source")
+        local origin, commit = git.repository("origin", "the release")
+        -- Flutter's tag can have moved on from the commit the index names, as that of 3.13.3.
+        assert(git.run("git -C '" .. origin .. "' -c user.name=t -c user.email=t@t commit -q --allow-empty -m later"))
         assert(git.run("git -C '" .. origin .. "' tag 3.44.0-0.1.pre"))
+        local other = git.repository("other", "something else")
+        assert(git.run("git -C '" .. other .. "' tag 3.44.0-0.1.pre"))
+        fixture.releases = { release("3.44.0-0.1.pre", "x64", "beta", commit) }
+        fixture.current_release = { beta = commit }
         local repoUrl = source.repoUrl
-        source.repoUrl = function()
-            return "file://" .. origin
+        local function install(from)
+            source.repoUrl = function()
+                return "file://" .. from
+            end
+            return git.install("beta", {})
         end
-        local ok, result = git.install("beta", {})
-        source.repoUrl = repoUrl
+        local ok, result, dir = install(origin)
         local state = ""
-        if ok and result then
-            local at = "git -C '" .. result.url .. "' "
-            state = git.output(at .. "tag --points-at HEAD")
+        if ok then
+            local at = "git -C '" .. dir .. "' "
+            state = git.output(at .. "rev-parse HEAD")
+                .. " "
+                .. git.output(at .. "tag --points-at HEAD")
                 .. " "
                 .. git.output(at .. "symbolic-ref --short HEAD")
                 .. " ["
                 .. git.output(at .. "remote")
                 .. "]"
         end
+        -- A repository that lacks the commit hands out nothing in its place, and one that does
+        -- not answer stops the install in PreInstall, before vfox removes what it replaces.
+        local otherOk, otherError = install(other)
+        source.repoUrl = function()
+            return "file://" .. git.base .. "/nothing"
+        end
+        local goneOk, goneError = pcall(PLUGIN.PreInstall, PLUGIN, { version = "beta" })
+        source.repoUrl = repoUrl
         git.remove()
         assert(ok and result, tostring(result))
         equal(result.version, "3.44.0-0.1.pre")
-        equal(state, "3.44.0-0.1.pre beta []")
+        equal(result.url, nil)
+        equal(state, commit .. " 3.44.0-0.1.pre beta []")
+        assert(not otherOk and tostring(otherError):find("failed to fetch " .. commit, 1, true), tostring(otherError))
+        assert(not goneOk and tostring(goneError):find("cannot reach file://", 1, true), tostring(goneError))
+    end,
+}
+tests[#tests + 1] = {
+    "PostInstall makes the checkout PreInstall planned, once, and expects files otherwise",
+    function()
+        setup("linux", "amd64")
+        gitcodeReleases = { { tag_name = "3.41.10-ohos-1.0.0", target_commitish = string.rep("a", 40) } }
+        local manifest = require("manifest")
+        local touch = manifest.touchPubspecLock
+        manifest.touchPubspecLock = function() end
+        local base = os.tmpname()
+        os.remove(base)
+        os.execute("mkdir -p '" .. base .. "/archive/bin' '" .. base .. "/empty'")
+        assert(io.open(base .. "/archive/bin/flutter", "wb")):close()
+        local function post(sdkInfo)
+            local ok, err = pcall(PLUGIN.PostInstall, PLUGIN, { runtimeVersion = "1.1.0", sdkInfo = sdkInfo })
+            return ok and "ok" or tostring(err)
+        end
+        local results, commands = withoutGit(function()
+            PLUGIN:PreInstall({ version = "3.41.10-ohos-1.0.0" })
+            -- An archive install after it takes nothing of that plan.
+            PLUGIN:PreInstall({ version = "3.44.0" })
+            local archive = post({ flutter = { path = base .. "/archive", version = "3.44.0" } })
+            local empty = post({ flutter = { path = base .. "/empty", version = "3.44.0" } })
+            PLUGIN:PreInstall({ version = "3.41.10-ohos-1.0.0" })
+            local nowhere = post({})
+            local again = post({ flutter = { path = base .. "/empty", version = "3.41.10-ohos-1.0.0" } })
+            return { archive = archive, empty = empty, nowhere = nowhere, again = again }
+        end)
+        manifest.touchPubspecLock = touch
+        os.execute("rm -rf '" .. base .. "'")
+        equal(results.archive, "ok")
+        assert(results.empty:find("vfox installed no files into", 1, true), results.empty)
+        assert(
+            results.nowhere:find("no directory to check flutter 3.41.10-ohos-1.0.0 out in", 1, true),
+            results.nowhere
+        )
+        assert(results.again:find("vfox installed no files into", 1, true), results.again)
+        -- Only asking the repository ran git, once for each of the two OpenHarmony requests.
+        equal(#commands, 2)
+        for _, command in ipairs(commands) do
+            assert(command:find("ls-remote", 1, true), command)
+        end
     end,
 }
 tests[#tests + 1] = {
@@ -773,7 +893,8 @@ tests[#tests + 1] = {
         assert(linux["3.44.0-arm64"] and linux["2.2.0-arm64"], "native releases are not offered")
         assert(not linux["2.0.6-arm64"], "the tool of 2.0.6 takes the x64 Dart SDK on Linux")
         assert(linux["2.0.6-x64"], "the x64 archive is still listed")
-        equal(PLUGIN:PreInstall({ version = "2.0.6" }), nil)
+        local ok, err = pcall(PLUGIN.PreInstall, PLUGIN, { version = "2.0.6" })
+        assert(not ok and tostring(err):find("install flutter@2.0.6-x64 for it", 1, true), tostring(err))
         equal(PLUGIN:PreInstall({ version = "2.0.6-arm64" }), nil)
         installed("2.0.6-x64", "2.0.6-x64", "x64")
         setup("windows", "arm64")
@@ -788,6 +909,30 @@ tests[#tests + 1] = {
         assert(not windows["3.43.0-0.3.pre-arm64"], "3.43.0-0.3.pre falls back to the x64 Dart SDK on Windows")
         assert(not windows["3.11.0-0.0.pre-arm64"], "older betas are left out")
         assert(windows["3.43.0-0.3.pre-x64"], "the x64 archive is still listed")
+        -- releases that the index names no architecture for
+        local unnamed = {
+            release("2.10.0-0.3.pre", nil, "beta", string.rep("c", 40)),
+            release("1.27.0-4.0.pre", nil, "dev", string.rep("b", 40)),
+            release("1.27.0-1.0.pre", nil, "dev", string.rep("a", 40)),
+        }
+        setup("linux", "arm64")
+        fixture.releases = unnamed
+        local native = names()
+        assert(native["2.10.0-0.3.pre-arm64"] and native["1.27.0-4.0.pre-arm64"], "native releases are not offered")
+        assert(not native["1.27.0-1.0.pre-arm64"], "the tool of 1.27.0-1.0.pre takes the x64 Dart SDK on Linux")
+        assert(native["1.27.0-1.0.pre-x64"] and native["2.10.0-0.3.pre-x64"] and not native["2.10.0-0.3.pre"])
+        local result, commands = installWithoutGit("1.27.0-4.0.pre")
+        equal(result.version, "1.27.0-4.0.pre")
+        equal(result.url, nil)
+        assert(table.concat(commands, "\n"):find(" " .. string.rep("b", 40), 1, true), "not from source")
+        setup("windows", "arm64")
+        fixture.releases = unnamed
+        local emulated = names()
+        assert(emulated["2.10.0-0.3.pre-x64"] and not emulated["2.10.0-0.3.pre-arm64"])
+        setup("linux", "amd64")
+        fixture.releases = unnamed
+        local plain = names()
+        assert(plain["2.10.0-0.3.pre"] and not plain["2.10.0-0.3.pre-x64"] and not plain["2.10.0-0.3.pre-arm64"])
     end,
 }
 tests[#tests + 1] = {
@@ -982,6 +1127,9 @@ tests[#tests + 1] = {
         rawset(io, "write", function(line)
             table.insert(printed, line)
         end)
+        local base = os.tmpname()
+        os.remove(base)
+        os.execute("mkdir -p '" .. base .. "/v-3.44.0' '" .. base .. "/v-3.47.4'")
         local ok, results = pcall(function()
             local function preUse(version, runtime, installedSdks)
                 return PLUGIN:PreUse({ version = version, runtimeVersion = runtime, installedSdks = installedSdks })
@@ -990,7 +1138,7 @@ tests[#tests + 1] = {
                 preUse("3.47.4", "1.1.0", { ["3.47.4"] = { path = "/new" } }),
                 preUse("3.47.4", "1.0.13", { ["3.47.4"] = { path = "/old" } }),
                 -- vfox 1.0.0 to 1.0.3 list one version, under the plugin's name
-                preUse("3.44.0", "1.0.3", { flutter = { version = "3.47.4", path = "/cache/v-3.47.4" } }),
+                preUse("3.44.0", "1.0.3", { flutter = { version = "3.47.4", path = base .. "/v-3.47.4" } }),
                 -- a prefix is vfox's to complete
                 preUse("3.47", "1.0.13", {}),
             }
@@ -999,9 +1147,9 @@ tests[#tests + 1] = {
         manifest.checkDrift, manifest.read, manifest.currentHead = checkDrift, read, currentHead
         assert(ok, tostring(results))
         equal(next(results), nil)
-        equal(table.concat(checked, " "), "/old /cache/v-3.44.0")
+        os.execute("rm -rf '" .. base .. "'")
+        equal(table.concat(checked, " "), "/old " .. base .. "/v-3.44.0")
         equal(#printed, 2)
-        assert(printed[1]:find("has drifted", 1, true), printed[1])
     end,
 }
 tests[#tests + 1] = {
@@ -1027,6 +1175,11 @@ tests[#tests + 1] = {
         rawset(io, "write", function(line)
             table.insert(printed, line)
         end)
+        local base = os.tmpname()
+        os.remove(base)
+        for _, name in ipairs({ "3.46.0", "3.47.1", "3.47.4-x64" }) do
+            os.execute("mkdir -p '" .. base .. "/v-" .. name .. "'")
+        end
         local ok, err = pcall(function()
             local function preUse(version, names)
                 local installed = {}
@@ -1043,12 +1196,59 @@ tests[#tests + 1] = {
             preUse("3.47.0", { "3.47.0-0.4.pre", "3.47.0", "3.47.0.1" })
             -- no name starts with it and a dot
             preUse("3.4", { "3.47.1" })
+            -- vfox 1.0.0 to 1.0.3 list one version: the others are the directories next to it
+            for _, requested in ipairs({ "3.47", "3.46.0", "3.4" }) do
+                PLUGIN:PreUse({
+                    version = requested,
+                    runtimeVersion = "1.0.0",
+                    installedSdks = { flutter = { version = "3.46.0", path = base .. "/v-3.46.0" } },
+                })
+            end
         end)
+        os.execute("rm -rf '" .. base .. "'")
         rawset(io, "write", write)
         manifest.checkDrift, manifest.read, manifest.currentHead = checkDrift, read, currentHead
         assert(ok, tostring(err))
-        equal(table.concat(checked, " "), "/3.47.1 /3.47.6-x64 /3.47.0")
+        equal(table.concat(checked, " "), "/3.47.1 /3.47.6-x64 /3.47.0 " .. base .. "/v-3.47.1 " .. base .. "/v-3.46.0")
         assert(printed[1]:find("vfox use      flutter@3.47.1\n", 1, true), printed[1])
+    end,
+}
+tests[#tests + 1] = {
+    "vfox before 0.4.2 gets the name back, and a drift check of whole names only",
+    function()
+        setup("linux", "amd64")
+        dofile("hooks/fingerprint.lua")
+        dofile("hooks/pre_use.lua")
+        local manifest = require("manifest")
+        local checkDrift = manifest.checkDrift
+        local checked = {}
+        manifest.checkDrift = function(sdkPath)
+            table.insert(checked, sdkPath)
+            return false
+        end
+        local ok, results = pcall(function()
+            local function preUse(version, runtime)
+                local out = PLUGIN:PreUse({
+                    version = version,
+                    runtimeVersion = runtime,
+                    installedSdks = { ["3.47.4"] = { path = "/" .. tostring(runtime) } },
+                })
+                return out and out.version or "nothing"
+            end
+            local answers = {}
+            for _, runtime in ipairs({ "0.3.0", "0.4.0", "0.4.1", "0.4.2" }) do
+                table.insert(answers, preUse("3.47.4", runtime))
+                table.insert(answers, preUse("3.47", runtime))
+            end
+            -- without ctx.runtimeVersion, as these versions call it
+            RUNTIME.version = "0.4.0"
+            table.insert(answers, preUse("3.47.4", nil))
+            return answers
+        end)
+        manifest.checkDrift = checkDrift
+        assert(ok, tostring(results))
+        equal(table.concat(results, " "), "3.47.4 3.47 3.47.4 3.47 3.47.4 3.47 nothing nothing 3.47.4")
+        equal(table.concat(checked, " "), "/0.3.0 /0.4.0 /0.4.1 /0.4.2 /0.4.2 /nil")
     end,
 }
 tests[#tests + 1] = {
@@ -1281,7 +1481,7 @@ tests[#tests + 1] = {
     end,
 }
 tests[#tests + 1] = {
-    "source installs quote a Windows work directory, and stop at one cmd.exe cannot take",
+    "installs quote a Windows directory, and stop at one cmd.exe cannot take",
     function()
         local git = require("git")
         local commands = commandsOn("windows", "", function()
@@ -1298,9 +1498,12 @@ tests[#tests + 1] = {
             local ok, err = pcall(git.init, "C:\\%CD%\\tmp")
             assert(not ok and tostring(err):find("cmd.exe cannot take a path", 1, true), tostring(err))
             assert(not git.checkoutHead("C:\\%CD%\\tmp"))
-            git.removeDir("C:\\%CD%\\tmp")
         end)
         equal(#commands, 0)
+        commands = commandsOn("windows", "", function()
+            assert(git.reaches("https://github.com/flutter/flutter.git"))
+        end)
+        assert(commands[1]:find("ls-remote https://github.com/flutter/flutter.git HEAD >NUL", 1, true), commands[1])
     end,
 }
 tests[#tests + 1] = {
@@ -1362,6 +1565,22 @@ tests[#tests + 1] = {
     end,
 }
 tests[#tests + 1] = {
+    "PreInstall does not take the list from Available, which vfox 0.5 can cache",
+    function()
+        setup("linux", "amd64")
+        -- vfox 0.5.0 and 0.5.1 replace Available, for the plugin's own calls too, with a cached
+        -- copy that holds the version, the note and the addition of each entry only.
+        local calls = 0
+        rawset(PLUGIN, "Available", function()
+            calls = calls + 1
+            return { { version = "3.44.0-x64", note = "stable" } }
+        end)
+        installed("3.44.0", "3.44.0", "x64")
+        installed("stable", "3.44.0", "x64")
+        equal(calls, 0)
+    end,
+}
+tests[#tests + 1] = {
     "git fetch takes the remote and the ref as one word each",
     function()
         local git = require("git")
@@ -1395,16 +1614,16 @@ tests[#tests + 1] = {
         local origin, commit = real.repository("origin", "the release")
         local app = real.repository("app", "my app")
         gitcodeReleases = { { tag_name = "3.41.10-ohos-1.0.0", target_commitish = commit } }
-        local ok, result = real.install("3.41.10-ohos-1.0.0", {
+        local ok, result, dir = real.install("3.41.10-ohos-1.0.0", {
             VFOX_FLUTTER_OHOS_REPOSITORY = "file://" .. origin,
             GIT_DIR = app .. "/.git",
             GIT_INDEX_FILE = app .. "/.git/index",
             GIT_DEFAULT_REF_FORMAT = "reftable",
         })
         local sdkHead, fingerprint = "", nil
-        if ok and result then
-            sdkHead = real.output("git -C '" .. result.url .. "' rev-parse HEAD")
-            fingerprint = require("manifest").fingerprintHead(result.url)
+        if ok then
+            sdkHead = real.output("git -C '" .. dir .. "' rev-parse HEAD")
+            fingerprint = require("manifest").fingerprintHead(dir)
         end
         local appState =
             real.output("(git -C '" .. app .. "' log --format=%s && git -C '" .. app .. "' status --short)")
@@ -1516,37 +1735,17 @@ tests[#tests + 1] = {
             gitcodeReleases = request.url:find("&page=2", 1, true) and second or first
             return { status_code = 200, body = "gitcode releases" }, nil
         end
-        local result, commands = withoutGit(function()
-            return PLUGIN:PreInstall({ version = "3.41.10-ohos-1.0.0" })
-        end)
+        local result, commands = installWithoutGit("3.41.10-ohos-1.0.0")
         equal(result.version, "3.41.10-ohos-1.0.0")
         assert(table.concat(commands, "\n"):find(string.rep("b", 40), 1, true), "the commit was not fetched")
         equal(#requests, 2)
     end,
 }
 tests[#tests + 1] = {
-    "the checkout goes below the home vfox takes",
-    function()
-        local git = require("git")
-        testEnvOverrides = { HOME = "H:\\home", USERPROFILE = "C:\\Users\\tester" }
-        RUNTIME = { osType = "windows", archType = "amd64" }
-        local windows = git.workDir("3.47.4")
-        RUNTIME = { osType = "linux", archType = "amd64" }
-        local linux = git.workDir("3.47.4")
-        testEnvOverrides = { HOME = "H:\\home", VFOX_HOME = "D:\\vfox", USERPROFILE = "C:\\Users\\tester" }
-        RUNTIME = { osType = "windows", archType = "amd64" }
-        local moved = git.workDir("3.47.4")
-        testEnvOverrides = nil
-        equal(windows, "C:\\Users\\tester\\.vfox\\tmp\\3.47.4")
-        equal(linux, "H:\\home/.vfox/tmp/3.47.4")
-        equal(moved, "D:\\vfox\\.vfox\\tmp\\3.47.4")
-    end,
-}
-tests[#tests + 1] = {
     "a GitHub mirror's password stays out of the output",
     function()
         setup("linux", "arm64")
-        fixture.releases = { release("3.44.0", "x64", "stable", "stable") }
+        fixture.releases = { release("3.44.0", "x64", "stable", string.rep("d", 40)) }
         testEnvOverrides = {
             HOME = "/home/tester",
             VFOX_FLUTTER_GITHUB_MIRROR = "https://me:secret@mirror.example/",
@@ -1555,15 +1754,30 @@ tests[#tests + 1] = {
         rawset(io, "write", function(line)
             table.insert(printed, line)
         end)
-        local ok, result, commands = pcall(withoutGit, function()
-            return PLUGIN:PreInstall({ version = "3.44.0" })
-        end)
+        local ok, result, commands = pcall(installWithoutGit, "3.44.0")
+        -- A mirror that does not answer, and one that does not have the commit.
+        local execute = os.execute
+        os.execute = function()
+            return 1
+        end
+        local unreached, unreachedError = pcall(PLUGIN.PreInstall, PLUGIN, { version = "3.44.0" })
+        os.execute = function(command)
+            return command:find(" fetch ", 1, true) and 1 or 0
+        end
+        local fetched, fetchError = pcall(runInstall, "3.44.0", "/sdk")
+        os.execute = execute
         rawset(io, "write", write)
         testEnvOverrides = nil
         assert(ok, tostring(result))
         assert(table.concat(commands, "\n"):find("https://me:secret@mirror.example/", 1, true), "not the mirror")
-        local output = table.concat(printed)
-        assert(output:find("https://***@mirror.example/https://github.com/", 1, true), output)
+        local shown = "https://***@mirror.example/https://github.com/"
+        assert(
+            not unreached and tostring(unreachedError):find("cannot reach " .. shown, 1, true),
+            tostring(unreachedError)
+        )
+        assert(not fetched and tostring(fetchError):find("from " .. shown, 1, true), tostring(fetchError))
+        local output = table.concat(printed) .. tostring(unreachedError) .. tostring(fetchError)
+        assert(output:find(shown, 1, true), output)
         assert(not output:find("secret", 1, true), output)
     end,
 }

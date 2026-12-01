@@ -78,6 +78,12 @@ iterating, and leave that test out with `TestE2E$`:
 VFOX_VERSION=latest FLAVOR=official MIRROR=default E2E_MAX_JOBS=1 go test -v -timeout 55m -run 'TestE2E$' ./linux
 ```
 
+On Linux, the combinations whose installs are git checkouts (OpenHarmony, and the
+source installs of Linux ARM64) set `storage.sdkPath` to a tmpfs, a file system of its own.
+On ARM64 an install from a mirror without the release's commit has to fail and leave nothing,
+and the combination with the latest vfox also installs the oldest release that runs natively
+from source and runs it.
+
 On a native host the same command works with two prerequisites — Docker
 Engine (rootful or rootless) and Go 1.26.8 — which is exactly what CI
 provisions. Rootless Docker users point the Docker client at their socket

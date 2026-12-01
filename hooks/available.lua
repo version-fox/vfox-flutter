@@ -42,9 +42,17 @@ local function newestPublications(entries)
 end
 
 -- The list `vfox search` shows, and `vfox install flutter@latest` takes the first line of.
+function PLUGIN:Available(ctx)
+    return self:releases(ctx)
+end
+
+-- The entries of `Available`, which PreInstall takes from here: vfox 0.5.0 and 0.5.1 replace
+-- `Available`, also for the plugin's own calls, with a cached copy that holds only the version,
+-- the note and the addition of each entry, so that an install got no address to download, and
+-- vfox 0.5.2 to 0.6.6 cache what PreInstall asked for as the list of `vfox search`.
 -- PreInstall asks for the official releases only (ctx.officialOnly): installing one has no use
 -- for the OpenHarmony list, and must not wait for gitcode.com to answer it.
-function PLUGIN:Available(ctx)
+function PLUGIN:releases(ctx)
     local platform = getOsTypeAndArch()
     local body = getReleaseIndex(platform.osType)
     local kept = {}
@@ -60,6 +68,12 @@ function PLUGIN:Available(ctx)
     for _, info in ipairs(kept) do
         local version = info.version
         local dartArch = info.dart_sdk_arch
+        -- The index names no architecture for some old releases: they are x64 builds. An ARM64
+        -- machine lists them as that, so that a name without a suffix never installs a build for
+        -- another CPU there.
+        if dartArch == nil and platform.archType == "arm64" then
+            dartArch = "x64"
+        end
         version = dartArch and (version .. "-" .. dartArch) or version
         table.insert(result, {
             version = version,

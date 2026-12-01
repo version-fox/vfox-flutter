@@ -70,4 +70,53 @@ function M.quote(path)
     return '"' .. path .. '"'
 end
 
+-- The names in the directory `dir`, sorted. Listing runs a process (`ls` or `find` on POSIX,
+-- `dir` on Windows, where only directories are listed). A directory that is not there lists as
+-- nothing, never as an error, and so does a path that `quote` refuses. With `realOnly`, only
+-- directories are listed, and links to them are left out.
+---@param dir string
+---@param realOnly boolean?
+---@return string[]
+function M.list(dir, realOnly)
+    if type(dir) ~= "string" or dir == "" then
+        return {}
+    end
+    local quoted = M.quote(dir)
+    if quoted == nil then
+        return {}
+    end
+    local cmd
+    if RUNTIME.osType == "windows" then
+        cmd = (realOnly and "dir /b /ad-l " or "dir /b /ad ") .. quoted
+    elseif realOnly then
+        -- -H: `dir` itself can be a link, to another disk for example.
+        cmd = "find -H " .. quoted .. " -maxdepth 1 -mindepth 1 -type d"
+    else
+        cmd = "ls -1 " .. quoted
+    end
+    local ok, pipe = pcall(io.popen, cmd)
+    if not ok or pipe == nil then
+        return {}
+    end
+    local okRead, content = pcall(function()
+        return pipe:read("*a")
+    end)
+    pcall(function()
+        pipe:close()
+    end)
+    if not okRead or type(content) ~= "string" then
+        return {}
+    end
+    local names = {}
+    for line in (content .. "\n"):gmatch("(.-)\n") do
+        line = line:match("^%s*(.-)%s*$")
+        if line ~= "" then
+            -- `find` prints paths: the name is the last part.
+            table.insert(names, line:match("[^/\\]*$"))
+        end
+    end
+    table.sort(names)
+    return names
+end
+
 return M

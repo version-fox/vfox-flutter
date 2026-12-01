@@ -7,11 +7,11 @@
 | 机器 | 安装来源 | 发布索引 |
 | --- | --- | --- |
 | Linux x64 | Google 发布的 `.tar.xz` 压缩包 | `releases_linux.json` |
-| Linux ARM64 | `flutter/flutter` 的 git 标签，见 [arm64.md](arm64.md#linux-arm64) | `releases_linux.json` |
+| Linux ARM64 | `flutter/flutter` 的检出，见 [arm64.md](arm64.md#linux-arm64) | `releases_linux.json` |
 | macOS Apple 芯片 | `.zip` 压缩包，arm64 和 x64 | `releases_macos.json` |
 | macOS Intel | `.zip` 压缩包，x64 和 arm64 | `releases_macos.json` |
 | Windows x64 | `.zip` 压缩包 | `releases_windows.json` |
-| Windows ARM64 | `flutter/flutter` 的 git 标签，见 [arm64.md](arm64.md#windows-arm64) | `releases_windows.json` |
+| Windows ARM64 | `flutter/flutter` 的检出，见 [arm64.md](arm64.md#windows-arm64) | `releases_windows.json` |
 
 OpenHarmony 构建版本在每种机器上都是从 gitcode.com 检出的，见 [ohos.md](ohos.md)。发布索引读自 `https://storage.googleapis.com/flutter_infra_release/releases/`，或者 `FLUTTER_STORAGE_BASE_URL` 指定的镜像，见 [mirror.md](mirror.md)。
 
@@ -19,7 +19,7 @@ OpenHarmony 构建版本在每种机器上都是从 gitcode.com 检出的，见 
 
 ## 前提条件
 
-- **vfox**，并且已经挂载到 Shell，这样 `vfox use` 之后 `flutter` 才在 `PATH` 里，见 vfox 的[快速入门](https://vfox.dev/zh-hans/guides/quick-start.html)。插件声明 vfox 0.3.0 是它能加载的最老版本。测试跑的是最新的 vfox 发布版和 vfox 的 `main`；主目录里带空格的 Windows 账户需要 vfox 1.0.13 或更新的版本（[vfox#712](https://github.com/version-fox/vfox/pull/712)）。
+- **vfox**，并且已经挂载到 Shell，这样 `vfox use` 之后 `flutter` 才在 `PATH` 里，见 vfox 的[快速入门](https://vfox.dev/zh-hans/guides/quick-start.html)。插件声明 vfox 0.3.0 是它能加载的最老版本。测试跑的是最新的 vfox 发布版和 vfox 的 `main`；主目录里带空格的 Windows 账户需要 vfox 1.0.13 或更新的版本（[vfox#712](https://github.com/version-fox/vfox/pull/712)）。未发布：OpenHarmony 构建版本和源码安装在 vfox 的安装目录里运行 `git`，所以那个路径里有空格时（比如 `storage.sdkPath` 带空格），同样需要 1.0.13 或更新的版本。
 - **`git`**：Linux ARM64 和 Windows ARM64 的每次安装，以及 OpenHarmony 构建版本都要用。[flutter-upgrade.md](flutter-upgrade.md) 里的漂移检查只从文件读 SDK 的 `.git/HEAD`，不需要 `git` 可执行文件：没有 `.git` 可读的 SDK 就没有可比的事实。Flutter 本身也需要 `git`。
 - **Flutter 自己的工具。** Android、iOS、Linux、Windows 和 Web 开发各有各的要求（Android SDK、Xcode、Visual Studio、GTK 等等），vfox 不会安装它们，见 [Flutter 的安装指南](https://docs.flutter.cn/install)。[README](../../README_CN.md#安装) 示例在 Ubuntu 上装的那些软件包是另一回事，见[系统软件包](#系统软件包)。
 - **磁盘空间。** 压缩包 1.6 到 2.3 GB（见 [versions.md](versions.md#安装)），vfox 解压后会把它删掉。Flutter 工具会为你要构建的平台下载所需的内容，SDK 会随之变大。源码安装还要给检出留出空间。你安装的每个名字都是一个独立的 SDK，见 [versions.md](versions.md#已安装的名称)。
@@ -76,6 +76,6 @@ Lua 的 hook 测试（`tests/hooks_test.lua`）对每个 pull request 离线运�
 | Linux x64 和 Linux ARM64 | Ubuntu 26.04，用 bash 驱动。另有一个测试用 zsh 和 Homebrew 装的 vfox | 3.47.4 | 最新发布版和 `main` |
 | Windows x64 和 Windows ARM64 | Windows Server 2025 Server Core，用 PowerShell 7 驱动，vfox 主目录放在带空格的路径里 | 3.47.4 | 最新发布版和 `main` |
 
-在 x64 上，这些运行还会针对 OpenHarmony 构建版本 3.41.10-ohos-1.0.0 重复一遍，只对最新的 vfox，还会设置 CFUG 镜像再跑一遍。ARM64 只跑官方构建。每次运行都会安装这个版本、检查漂移警告，并启动 `flutter` 和 `dart`。
+在 x64 上，这些运行还会针对 OpenHarmony 构建版本 3.41.10-ohos-1.0.0 重复一遍，只对最新的 vfox，还会设置 CFUG 镜像再跑一遍。ARM64 只跑官方构建。每次运行都会安装这个版本、检查漂移警告，并启动 `flutter` 和 `dart`。在 Linux 上，属于 git 检出的安装会放到单独的文件系统上（`storage.sdkPath`）；Linux ARM64 还会拒绝缺少该版本提交的镜像，并且在最新的 vfox 上安装它提供源码安装的最老版本。
 
 macOS 不在容器测试里，因为容器跑不了它。它的架构选择只由离线测试覆盖。

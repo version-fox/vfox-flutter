@@ -123,25 +123,40 @@ function compare_versions(v1, v2)
     return 0
 end
 
--- Whether the running vfox knows the Fingerprint hook (added in vfox 1.1.0
--- with `vfox link`, `vfox doctor`, aliases and `path.mode`). Older vfox
--- versions never load a hook file they do not know, so the plugin keeps its
--- own drift check for them and lets the core report drift on newer ones.
--- `runtimeVersion` is the `ctx.runtimeVersion` of the calling hook when it
--- has one; otherwise the global `RUNTIME.version` answers.
-function supportsFingerprint(runtimeVersion)
+-- Whether the running vfox is version `major`.`minor`.`patch` or later. `runtimeVersion` is
+-- the `ctx.runtimeVersion` of the calling hook when it has one; otherwise the global
+-- `RUNTIME.version` answers.
+local function vfoxAtLeast(runtimeVersion, major, minor, patch)
     local v = runtimeVersion
     if v == nil or v == "" then
         v = (RUNTIME and RUNTIME.version) or ""
     end
     v = tostring(v):gsub("^v", "")
-    local major, minor = v:match("^(%d+)%.(%d+)")
-    if major == nil then
+    local a, b, c = v:match("^(%d+)%.(%d+)%.?(%d*)")
+    a, b, c = tonumber(a), tonumber(b), tonumber(c) or 0
+    if a == nil or b == nil then
         return false
     end
-    major, minor = tonumber(major), tonumber(minor)
-    if major == nil or minor == nil then
-        return false
+    if a ~= major then
+        return a > major
     end
-    return major > 1 or (major == 1 and minor >= 1)
+    if b ~= minor then
+        return b > minor
+    end
+    return c >= patch
+end
+
+-- Whether the running vfox knows the Fingerprint hook (added in vfox 1.1.0
+-- with `vfox link`, `vfox doctor`, aliases and `path.mode`). Older vfox
+-- versions never load a hook file they do not know, so the plugin keeps its
+-- own drift check for them and lets the core report drift on newer ones.
+function supportsFingerprint(runtimeVersion)
+    return vfoxAtLeast(runtimeVersion, 1, 1, 0)
+end
+
+-- Whether the running vfox completes a name, such as `3.47`, to an installed one when PreUse
+-- returns nothing. vfox 0.3 takes the name as it is. vfox 0.4.0 then fails even for a whole
+-- name, and 0.4.1 completes `3.4` to `3.47.4`.
+function completesNames(runtimeVersion)
+    return vfoxAtLeast(runtimeVersion, 0, 4, 2)
 end

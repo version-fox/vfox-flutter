@@ -169,9 +169,13 @@ Using GitHub mirror https://gh-proxy.org/https://github.com/flutter/flutter.git
 ```
 
 Only the clone of `flutter/flutter` goes through it. The mirror has to be a service that
-takes the full GitHub address after its prefix, as gh-proxy does. A mirror that does not
-answer makes the install fail with `failed to fetch tag 3.47.4 from <address>`, after three
-attempts, see [troubleshooting.md](troubleshooting.md#source-installs-linux-arm64-and-windows-arm64).
+takes the full GitHub address after its prefix, as gh-proxy does. Unreleased: the plugin
+fetches the commit that the release index names through it, and git checks what arrives
+against that commit, so a mirror cannot hand out other code. A mirror that does not answer
+fails with `cannot reach <address>`, after three attempts, and one that does not have the
+commit with `failed to fetch <commit> from <address>`. Release 0.2.6 fetches the release's
+tag and fails with `failed to fetch tag 3.47.4 from <address>`. See
+[troubleshooting.md](troubleshooting.md#source-installs-linux-arm64-and-windows-arm64).
 
 ## OpenHarmony repository
 

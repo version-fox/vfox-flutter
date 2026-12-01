@@ -43,6 +43,8 @@ go test -v -timeout 55m -run TestE2E ./linux
 VFOX_VERSION=latest FLAVOR=official MIRROR=default E2E_MAX_JOBS=1 go test -v -timeout 55m -run 'TestE2E$' ./linux
 ```
 
+在 Linux 上，属于 git 检出的组合（OpenHarmony，以及 Linux ARM64 的源码安装）把 `storage.sdkPath` 设到一个 tmpfs，也就是单独的文件系统。在 ARM64 上，从缺少该版本提交的镜像安装必须失败且什么都不留下；用最新 vfox 的那个组合还会从源码安装能原生运行的最老版本并运行它。
+
 在原生主机上，同样的命令也能用，前提有两个：Docker Engine（rootful 或 rootless）和 Go 1.26.8，这正是 CI 准备的环境。使用 rootless Docker 的用户要把 Docker 客户端指向自己的 socket（`export DOCKER_HOST="unix://$XDG_RUNTIME_DIR/docker.sock"`）；开发容器的 socket 挂载已经替你处理了这种情况。ARM64 上只运行 `official` flavor：OpenHarmony 没有发布 `linux-arm64` 的 Dart SDK（见 [ohos.md](ohos.md#限制)），所以 `ohos` flavor 在那里无法引导。
 
 ## Windows 11 Pro

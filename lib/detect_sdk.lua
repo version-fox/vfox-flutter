@@ -112,55 +112,6 @@ local function sdkVersion(dir)
     return releaseName(readTrimmed(p(dir, "version")))
 end
 
--- Immediate children of dir, sorted. Listing runs a process (`ls` on POSIX,
--- `dir` on Windows); Detect only runs for `vfox link --detect`, never on
--- `vfox use`, so that is fine here (unlike the Fingerprint hook, which must
--- stay under 50 ms and only reads files). A missing directory lists as
--- nothing, never as an error, and so does a path that `shell.quote` refuses. With
--- `realOnly`, links are left out: mise keeps `latest` and prefixes such as `3` and `3.47` as
--- links next to the versions it installed, and moves them to newer ones.
-local function listNames(dir, realOnly)
-    if type(dir) ~= "string" or dir == "" then
-        return {}
-    end
-    local quoted = shell.quote(dir)
-    if quoted == nil then
-        return {}
-    end
-    local cmd
-    if RUNTIME.osType == "windows" then
-        cmd = (realOnly and "dir /b /ad-l " or "dir /b /ad ") .. quoted
-    elseif realOnly then
-        -- -H: `dir` itself can be a link, to another disk for example.
-        cmd = "find -H " .. quoted .. " -maxdepth 1 -mindepth 1 -type d"
-    else
-        cmd = "ls -1 " .. quoted
-    end
-    local ok, pipe = pcall(io.popen, cmd)
-    if not ok or pipe == nil then
-        return {}
-    end
-    local okRead, content = pcall(function()
-        return pipe:read("*a")
-    end)
-    pcall(function()
-        pipe:close()
-    end)
-    if not okRead or type(content) ~= "string" then
-        return {}
-    end
-    local names = {}
-    for line in (content .. "\n"):gmatch("(.-)\n") do
-        local name = trim(line)
-        if name ~= nil then
-            -- `find` prints paths: the name is the last part.
-            table.insert(names, name:match("[^/\\]*$"))
-        end
-    end
-    table.sort(names)
-    return names
-end
-
 local function homes()
     local out, seen = {}, {}
     for _, v in ipairs({ os.getenv("HOME"), os.getenv("USERPROFILE") }) do
@@ -262,7 +213,7 @@ function M.find()
     local out, seen = {}, {}
     for _, root in ipairs(roots()) do
         if root.multi then
-            for _, name in ipairs(listNames(root.path, root.realOnly)) do
+            for _, name in ipairs(shell.list(root.path, root.realOnly)) do
                 local cand = p(root.path, name)
                 if root.sub ~= nil then
                     cand = p(cand, root.sub)

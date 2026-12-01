@@ -14,16 +14,14 @@
 
 local shell = require("shell")
 
-local HOME_ENV = "VFOX_HOME"
-local VFOX_DIR = ".vfox"
-local TMP_DIR = "tmp"
 local ENGINE_PIN = "bin/internal/engine.version"
-local FETCH_ATTEMPTS = 3
+-- How often a command that needs the remote is tried.
+local ATTEMPTS = 3
 -- A stalled connection never fails on its own, which would leave the retries
--- above unused: abort a fetch that moves under 1 KB/s for a minute, so the next
+-- above unused: abort a transfer that moves under 1 KB/s for a minute, so the next
 -- attempt reconnects. GIT_HTTP_LOW_SPEED_LIMIT and GIT_HTTP_LOW_SPEED_TIME
 -- still override both values.
-local FETCH_STALL_GUARD = "-c http.lowSpeedLimit=1000 -c http.lowSpeedTime=60"
+local STALL_GUARD = "-c http.lowSpeedLimit=1000 -c http.lowSpeedTime=60"
 local GITHUB_MIRROR_ENV = "VFOX_FLUTTER_GITHUB_MIRROR"
 local GH_BASE = "https://github.com/"
 
@@ -97,63 +95,28 @@ function M.mirrorUrl(url)
     return prefix .. url
 end
 
-function M.removeDir(path)
-    local quoted = shell.quote(path)
-    if quoted == nil then
-        return
-    end
-    if RUNTIME.osType == "windows" then
-        exec('if exist "' .. path .. '" rmdir /s /q "' .. path .. '"')
-    else
-        exec("rm -rf " .. quoted)
-    end
+-- A full commit hash, which pins the code that git fetches. Anything else, such as the name
+-- of a branch, can be pointed at other code.
+function M.isCommitHash(name)
+    return type(name) == "string" and name:match("^%x+$") ~= nil and (#name == 40 or #name == 64)
 end
 
--- vfox moves the checkout from below this home into its own, which fails across drives: the
--- home is the one vfox takes, USERPROFILE on Windows and HOME elsewhere.
-local function vfoxHome()
-    local home = os.getenv(HOME_ENV)
-    if home == nil or home == "" then
-        local names = RUNTIME.osType == "windows" and { "USERPROFILE", "HOME" } or { "HOME", "USERPROFILE" }
-        for _, name in ipairs(names) do
-            home = os.getenv(name)
-            if home ~= nil and home ~= "" then
-                break
-            end
+-- Whether the repository at `remote` answers. `--git-dir` names a directory that is not there,
+-- so that the configuration of a repository in the current directory stays out, as it does for
+-- the fetch of an install.
+function M.reaches(remote)
+    local from = shell.address(remote)
+    if from == nil then
+        return false
+    end
+    local discard = RUNTIME.osType == "windows" and " >NUL" or " >/dev/null"
+    local args = "--git-dir=.vfox-flutter-none " .. STALL_GUARD .. " ls-remote " .. from .. " HEAD" .. discard
+    for _ = 1, ATTEMPTS do
+        if exec(M.command(args)) then
+            return true
         end
     end
-    if home == nil or home == "" then
-        return nil
-    end
-    return localPath(home .. "/" .. VFOX_DIR)
-end
-
-function M.workDir(version)
-    local home = vfoxHome()
-    if home == nil then
-        return nil
-    end
-    return localPath(home .. "/" .. TMP_DIR .. "/" .. version)
-end
-
-local function parentDir(dir)
-    return dir:match("^(.+)[" .. sep() .. "][^" .. sep() .. "]+$")
-end
-
-local function makeParentDir(dir)
-    if RUNTIME.osType == "windows" then
-        return
-    end
-    local parent = parentDir(dir)
-    if parent == nil then
-        return
-    end
-    exec("mkdir -p " .. shell.quote(parent))
-end
-
-function M.resetDir(dir)
-    M.removeDir(dir)
-    makeParentDir(dir)
+    return false
 end
 
 function M.init(root)
@@ -182,8 +145,8 @@ function M.fetch(root, remote, ref)
     if from == nil or not ref:find("^[%w._+/:%-]+$") then
         return false
     end
-    for _ = 1, FETCH_ATTEMPTS do
-        if git(root, FETCH_STALL_GUARD .. " fetch -q --depth 1 " .. from .. " " .. ref) then
+    for _ = 1, ATTEMPTS do
+        if git(root, STALL_GUARD .. " fetch -q --depth 1 " .. from .. " " .. ref) then
             return true
         end
     end

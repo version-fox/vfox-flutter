@@ -15,6 +15,7 @@
 local http = require("http")
 local json = require("json")
 local git = require("git")
+local gitinstall = require("gitinstall")
 local shell = require("shell")
 
 require("util")
@@ -131,11 +132,6 @@ function M.list()
     return result
 end
 
--- A commit hash, which pins the code that git fetches. The API could name a branch instead.
-local function isCommitHash(name)
-    return name:match("^%x+$") ~= nil and (#name == 40 or #name == 64)
-end
-
 -- Where to fetch a release's code from, gitcode.com or the repository that
 -- VFOX_FLUTTER_OHOS_REPOSITORY names, and that address as it is shown. git checks what it
 -- receives against a commit hash, so another repository can only hand out the code of the
@@ -147,7 +143,7 @@ local function repository(commit)
         return url, url
     end
     local shown = shell.redact(address)
-    if not isCommitHash(commit) then
+    if not git.isCommitHash(commit) then
         error(REPOSITORY_ENV .. " needs the release to name a commit hash, and gitcode.com names " .. commit)
     end
     -- git runs in the checkout, and would take a relative path as one inside it.
@@ -181,44 +177,14 @@ function M.checkout(version, requestedArch)
     if commit == nil or commit == "" then
         error("flutter " .. version .. " is not an OpenHarmony release")
     end
-    local dir = git.workDir(version)
-    if dir == nil then
-        error("cannot resolve the vfox home directory")
-    end
     local address, shown = repository(commit)
     -- Without a commit hash, the release's own tag is what holds its code.
-    local ref = isCommitHash(commit) and commit or "refs/tags/" .. version
-    git.resetDir(dir)
-    if not git.init(dir) then
-        error("failed to initialize git in " .. dir .. " (is git installed?)")
-    end
-    if not git.fetch(dir, address, ref) then
-        error("failed to fetch " .. ref .. " from " .. shown)
-    end
-    if not git.checkoutHead(dir) then
-        error("failed to check out " .. commit .. " in " .. dir)
-    end
-    -- The tag of the release, made in the checkout: Flutter takes its version from the tags of
-    -- the checkout, and without one reports 0.0.0-unknown, which fails `flutter pub get` for
-    -- every app that asks for a Flutter version.
-    if not git.tagHead(dir, version) then
-        error("failed to tag " .. commit .. " as " .. version .. " in " .. dir)
-    end
-    if not git.hasEnginePin(dir) then
-        error("the checkout at " .. commit .. " has no engine version pin")
-    end
+    local ref = git.isCommitHash(commit) and commit or "refs/tags/" .. version
+    gitinstall.plan({ remote = address, shown = shown, ref = ref, tag = version })
     return {
         version = version,
-        url = dir,
         note = NOTE,
     }
-end
-
-function M.clean(version)
-    local dir = git.workDir(version)
-    if dir ~= nil then
-        git.removeDir(dir)
-    end
 end
 
 return M

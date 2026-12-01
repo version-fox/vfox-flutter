@@ -23,7 +23,7 @@ A release is named after the Flutter version it contains, as Flutter's release i
 | `3.47.7` | A stable release |
 | `3.50.0-0.1.pre` | A beta release. Flutter's pre-releases end in `.pre` |
 | `3.47.4-x64`, `3.47.4-arm64` | The same release as an x64 or an arm64 build, see [arm64.md](arm64.md) |
-| `1.22.6` | An old release without architecture metadata, which installs the same everywhere, see [arm64.md](arm64.md#releases-without-architecture-metadata) |
+| `1.22.6` | An old release that Flutter's index names no architecture for, an x64 build. Unreleased: ARM64 machines list it as `1.22.6-x64`, see [arm64.md](arm64.md#releases-without-architecture-metadata) |
 | `3.41.10-ohos-1.0.0` | An OpenHarmony build: release 1.0.0 of the fork's 3.41.10 line, see [ohos.md](ohos.md) |
 | `stable`, `beta` | Channels, resolved to a release when you install, see [channels.md](channels.md) |
 
@@ -35,9 +35,9 @@ The plugin lists the releases from Flutter 1.17 (April 2020) on. Flutter publish
 
 - The plugin reads Flutter's release index for the operating system: `releases_linux.json`, `releases_macos.json` or `releases_windows.json` under `https://storage.googleapis.com/flutter_infra_release/releases/`, or under the mirror that `FLUTTER_STORAGE_BASE_URL` names (see [mirror.md](mirror.md)). It asks up to three times, five seconds apart.
 - The version has to equal a name in that index, see [Release names](#release-names). A release nobody published fails with `no installable runtime provided`.
-- Without an architecture suffix the plugin picks the build for the architecture of this machine. A release that has no architecture metadata has a single archive, which is the one it takes.
+- Without an architecture suffix the plugin picks the build for the architecture of this machine. A release that the index names no architecture for is an x64 build, which x64 machines install. Unreleased: ARM64 machines install it only as `-x64`, or from source on Linux ARM64 from `1.27.0-4.0.pre` on, see [arm64.md](arm64.md#releases-without-architecture-metadata).
 - vfox verifies the archive against the SHA-256 checksum from the index and prints `Verifying checksum ...`. It removes the archive after unpacking.
-- On Linux ARM64 and Windows ARM64 the plugin installs a git tag instead of an archive, see [arm64.md](arm64.md). OpenHarmony builds are git checkouts as well, see [ohos.md](ohos.md). Neither is verified against a checksum.
+- On Linux ARM64 and Windows ARM64 the plugin installs a git checkout instead of an archive, see [arm64.md](arm64.md). OpenHarmony builds are git checkouts as well, see [ohos.md](ohos.md). Unreleased: git checks each against the commit that the release index, or gitcode.com, names (release 0.2.6 and older check source installs against nothing).
 - Installing a name that is already there prints `flutter@3.47.4 is already installed` and downloads nothing.
 - Installing an official release does not contact gitcode.com. Listing versions does: `vfox search`, and the `latest` of `vfox install`, ask it for the OpenHarmony releases, twice at most, and say so when it does not answer, see [troubleshooting.md](troubleshooting.md#gitcodecom-is-rate-limited).
 
@@ -88,7 +88,7 @@ Each install lives in `cache/flutter/v-<name>/flutter-<name>/` under the vfox ho
 | `vfox use flutter@stable` | `flutter@stable is not installed`, see [channels.md](channels.md) |
 | `vfox use flutter@latest` | selects the first name `vfox search flutter` lists, such as `3.47.7-x64`, and fails with `flutter@3.47.7-x64 is not installed` when that one is not |
 
-The start of a name ends at a dot, so `flutter@3.47.4` does not select an installed `3.47.4-x64`. Of several names with that start, vfox takes the first in its own order: it compares the numbers between the dots and reads a part such as `4-x64` as 0. With `3.47.1` and `3.47.4-x64` installed `flutter@3.47` selects `3.47.1`, and with `3.47.0` and `3.47.0-0.4.pre` the pre-release. Write the whole name where it matters. Unreleased: release 0.2.6 and older take whole names only, and `vfox use flutter@3.47` fails with `flutter@3.47 is not installed`.
+vfox completes names from 0.4.2 on, and older ones take whole names only. The start of a name ends at a dot, so `flutter@3.47.4` does not select an installed `3.47.4-x64`. Of several names with that start, vfox takes the first in its own order: it compares the numbers between the dots and reads a part such as `4-x64` as 0. With `3.47.1` and `3.47.4-x64` installed `flutter@3.47` selects `3.47.1`, and with `3.47.0` and `3.47.0-0.4.pre` the pre-release. Write the whole name where it matters. Unreleased: release 0.2.6 and older take whole names only, and `vfox use flutter@3.47` fails with `flutter@3.47 is not installed`.
 
 Pick the scope with `vfox use`'s flags: `--global`, `--project` or `--session`. Without a flag the scope is the session. That takes vfox's shell hook: without it, vfox on Windows switches to the global scope and says so, and on Linux and macOS it fails with `vfox requires hook support`. Where the choice is written:
 
@@ -136,7 +136,7 @@ In an interactive terminal `vfox search flutter` lets you pick a version and ins
 The list is sorted as follows:
 
 1. Official releases come before OpenHarmony builds.
-2. The architecture of this machine comes before the others. A release without architecture metadata counts as the architecture of this machine.
+2. The architecture of this machine comes before the others. A release without architecture metadata counts as the architecture of this machine on x64, and unreleased, as x64 on ARM64 too.
 3. Releases of the stable channel come before the pre-releases of the beta and dev channels.
 4. The newest comes first, going by the numbers in the version. `3.47.0` sorts above `3.47.0-0.4.pre`.
 5. Two builds of one version put the architecture of this machine first, and a version in two channels lists beta before dev.
@@ -152,4 +152,4 @@ Using latest version: 3.47.7-x64
 
 A few versions appear more than once. They are in Flutter's index more than once, because a release was promoted from one channel to another and has an archive in each (`2.13.0-0.1.pre` is listed for beta and for dev), and the lines install the same name. A release that was published again has the same archive under two checksums, and the plugin lists only the newest entry of it, the one whose checksum matches the file (`3.13.3`, `3.9.0-0.1.pre` and `3.17.0-0.0.pre` are the three that Flutter published again), see [troubleshooting.md](troubleshooting.md#checksum-error).
 
-The length of the list depends on the machine. On 2026-10-21 it had 455 names on Linux x64 (430 official releases and 25 OpenHarmony builds), 717 on macOS (692 and 25, with both architectures), 453 on Windows x64, and 743 and 490 on Linux ARM64 and Windows ARM64, which add 288 and 37 source installs. Unreleased: each list is 13 builds of April 2020 longer, see [changes.md](changes.md). A list that is much shorter than that means the plugin could not read part of its sources, see [troubleshooting.md](troubleshooting.md#network).
+The length of the list depends on the machine. With the unreleased plugin, on 2026-12-01, it had 482 lines on Linux x64 (452 official releases and 30 OpenHarmony builds), 753 on macOS (723 and 30, with both architectures), 480 on Windows x64, and 821 and 526 on Linux ARM64 and Windows ARM64, which add 339 and 46 source installs. A list that is much shorter than that means the plugin could not read part of its sources, see [troubleshooting.md](troubleshooting.md#network).

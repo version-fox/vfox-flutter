@@ -164,3 +164,31 @@ func verifyToolchain(ctx context.Context, t *testing.T, ctr tc.Container, versio
 	}
 	require.Contains(t, dart, dartWant, "dart --version")
 }
+
+// verifySdkMoved proves the SDK was installed on the file system storage.sdkPath names.
+func verifySdkMoved(ctx context.Context, t *testing.T, ctr tc.Container, sdk string) {
+	t.Helper()
+	resolved := strings.TrimSpace(execOK(ctx, t, ctr, fmt.Sprintf("readlink -f %q", sdk)))
+	require.True(t, strings.HasPrefix(resolved, sdksMount+"/"), "the SDK is not below %s: %s", sdksMount, resolved)
+	t.Logf("PASS the git checkout was made on another file system, %s", resolved)
+}
+
+// oldestNativeRelease is the oldest release that the plugin installs from source on Linux
+// ARM64: OLDEST_NATIVE_UNNAMED in lib/source.lua.
+const oldestNativeRelease = "1.27.0-4.0.pre"
+
+// verifyOldestNativeRelease installs that release and proves it runs with a native Dart SDK
+// and reports its version.
+func verifyOldestNativeRelease(ctx context.Context, t *testing.T, ctr tc.Container) {
+	t.Helper()
+	execRetry(ctx, t, ctr, "vfox install flutter@"+oldestNativeRelease,
+		"vfox install flutter@"+oldestNativeRelease)
+	execOK(ctx, t, ctr, activated("vfox use --global flutter@"+oldestNativeRelease))
+	// The first run downloads the Dart SDK and builds the tool.
+	execRetry(ctx, t, ctr, "the first flutter run", activated("flutter --version"))
+	flutter := execRetry(ctx, t, ctr, "flutter --version", activated("flutter --version"))
+	require.Contains(t, flutter, "Flutter "+oldestNativeRelease+" ", "flutter --version release")
+	dart := execRetry(ctx, t, ctr, "dart --version", activated("dart --version"))
+	require.Contains(t, dart, "linux_arm64", "a native Dart SDK")
+	t.Logf("PASS flutter %s runs natively", oldestNativeRelease)
+}

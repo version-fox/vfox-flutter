@@ -6,8 +6,8 @@
 
 It installs the Flutter SDK from the release archives that Google publishes for Linux x64, macOS
 and Windows x64, checked against the SHA-256 checksums of Flutter's release index. On Linux ARM64
-and Windows ARM64, where there is no archive, it installs the official `flutter/flutter` git tag
-instead. It also installs the OpenHarmony builds of Flutter from gitcode.com.
+and Windows ARM64, where there is no archive, it installs the release from the official
+`flutter/flutter` git repository instead. It also installs the OpenHarmony builds of Flutter from gitcode.com.
 
 ## Install
 
@@ -72,8 +72,8 @@ A version is a release as `vfox search flutter` prints it: `3.47.4`, or a beta s
 machine's, and `stable` and `beta` stand for the release the channel points to. `vfox install`
 matches versions whole, so `flutter@3.47` does not install the newest 3.47.x. `vfox use`,
 `vfox uninstall` and `vfox exec` take the name that is installed, as `vfox list flutter` shows it.
-Unreleased: `vfox use` also takes the start of one, such as `flutter@3.47`.
-`flutter@latest` is the first line of the list, the newest stable release. See
+Unreleased: with vfox 0.4.2 or later, `vfox use` also takes the start of one, such as
+`flutter@3.47`. `flutter@latest` is the first line of the list, the newest stable release. See
 [docs/versions.md](docs/versions.md) for the names, how installs are named and the order of the
 list.
 
@@ -92,7 +92,7 @@ and what the tests cover.
 ## Architecture selection
 
 `flutter@3.47.4-x64` and `flutter@3.47.4-arm64` install a specific build, and a plain name takes
-the one for the machine. Linux ARM64 and Windows ARM64 install from a git tag, and offer the
+the one for the machine. Linux ARM64 and Windows ARM64 install from git, and offer the
 releases that run with a native Dart SDK. See [docs/arm64.md](docs/arm64.md) for details.
 
 ## Mirror

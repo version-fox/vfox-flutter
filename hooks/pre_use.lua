@@ -13,6 +13,7 @@
 -- limitations under the License.
 
 local manifest = require("manifest")
+local shell = require("shell")
 
 require("util")
 
@@ -82,11 +83,14 @@ local function comesFirst(a, b)
     return a > b
 end
 
--- The name vfox takes for `requested`: an installed name that is equal to it, or else one that
--- starts with it and a dot. Nil when there is none.
-local function resolve(installed, requested)
+-- The name vfox takes for `requested`: an installed name that is equal to it, or else, where
+-- vfox completes names, one that starts with it and a dot. Nil when there is none.
+local function resolve(installed, requested, completes)
     if installed[requested] ~= nil then
         return requested
+    end
+    if not completes then
+        return nil
     end
     local prefix, best = requested .. ".", nil
     for name in pairs(installed) do
@@ -97,42 +101,59 @@ local function resolve(installed, requested)
     return best
 end
 
--- The name and the entry of the installed version that `vfox use` of `requested` selects. vfox
--- 1.0.0 to 1.0.3 list a single version, under the plugin's name: another one is in a directory
--- next to its own, where only a whole name is found.
-local function installedSdk(installed, requested)
-    local name = resolve(installed, requested)
-    if name ~= nil then
-        return name, installed[name]
-    end
+-- The installed versions by name, as vfox 1.0.4 and later list them. vfox 1.0.0 to 1.0.3 list
+-- a single version, under the plugin's name: the others are the `v-<name>` directories next to
+-- its own.
+local function byName(installed)
     local one = installed[PLUGIN.name]
-    if one == nil or one.path == nil or one.version == nil then
-        return nil
+    if one == nil or one.path == nil then
+        return installed
     end
-    local path, found = one.path:gsub("v%-" .. one.version:gsub("%p", "%%%0") .. "$", "v-" .. requested)
-    if found == 1 then
-        return requested, { path = path }
+    local result = {}
+    local parent = one.path:match("^(.*)[/\\]v%-[^/\\]*$")
+    if parent ~= nil then
+        local separator = RUNTIME.osType == "windows" and "\\" or "/"
+        for _, entry in ipairs(shell.list(parent)) do
+            local name = entry:match("^v%-(.+)$")
+            if name ~= nil then
+                result[name] = { path = parent .. separator .. entry }
+            end
+        end
+    end
+    return result
+end
+
+-- The name and the entry of the installed version that `vfox use` of `requested` selects.
+local function installedSdk(installed, requested, completes)
+    local versions = byName(installed)
+    local name = resolve(versions, requested, completes)
+    if name ~= nil then
+        return name, versions[name]
     end
     return nil
 end
 
 -- Returns nothing, which leaves the name to vfox: it then also takes a prefix of an installed
--- name, such as `3.47`.
+-- name, such as `3.47`. Where vfox cannot complete names, returns the name as it is.
 function PLUGIN:PreUse(ctx)
+    local runtimeVersion = ctx and ctx.runtimeVersion
     -- vfox 1.1.0 records the Fingerprint fact in the version's receipt and
     -- reports drift itself (`sdk.drift` after `vfox use` and in `vfox doctor`,
     -- fixed with `vfox install --reinstall`). Printing the plugin's own
     -- warning as well would report the same problem twice, so the check below
     -- only runs on older vfox which never loads `hooks/fingerprint.lua`.
-    if supportsFingerprint(ctx and ctx.runtimeVersion) then
+    if supportsFingerprint(runtimeVersion) then
         return
     end
-    local version, sdk = installedSdk(ctx.installedSdks or {}, ctx.version)
-    if sdk == nil or sdk.path == nil or sdk.path == "" then
-        return
+    local completes = completesNames(runtimeVersion)
+    local version, sdk = installedSdk(ctx.installedSdks or {}, ctx.version, completes)
+    if sdk ~= nil and sdk.path ~= nil and sdk.path ~= "" then
+        local drifted, reason = manifest.checkDrift(sdk.path)
+        if drifted then
+            printDriftWarning(sdk.path, version, manifest.read(sdk.path), manifest.currentHead(sdk.path), reason)
+        end
     end
-    local drifted, reason = manifest.checkDrift(sdk.path)
-    if drifted then
-        printDriftWarning(sdk.path, version, manifest.read(sdk.path), manifest.currentHead(sdk.path), reason)
+    if not completes then
+        return { version = ctx.version }
     end
 end

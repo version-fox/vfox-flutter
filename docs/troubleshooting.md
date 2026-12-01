@@ -18,9 +18,34 @@ The plugin found nothing for the name you typed. The usual reasons:
 
 - The name is not a release. `flutter@3.47` and `flutter@3` are not completed to the newest 3.47.x or 3.x, and names are case sensitive (`flutter@Stable`). Look the name up in `vfox search flutter`, see [versions.md](versions.md).
 - `dev`: Flutter retired the channel, see [channels.md](channels.md#dev).
-- The architecture suffix does not exist for the machine: `-arm64` on Linux x64 and Windows x64, any suffix on a release without architecture metadata (`1.22.6-x64`), or no suffix for an old release on Apple silicon that only has an x64 build (`flutter@2.10.5` needs `flutter@2.10.5-x64`). See [arm64.md](arm64.md).
-- A release that is older than the first that runs with a native Dart SDK, on Linux ARM64 (`flutter@1.20.0`) or Windows ARM64 (`flutter@3.43.0-0.3.pre`), see [arm64.md](arm64.md#releases-that-run-natively). The `-x64` name installs the archive.
+- The architecture suffix does not exist for the machine: `-arm64` on Linux x64 and Windows x64, or on a release that has an x64 build only. See [arm64.md](arm64.md).
+- The `-arm64` name of a release that is older than the first that runs with a native Dart SDK, on Linux ARM64 (`flutter@1.20.0-arm64`) or Windows ARM64 (`flutter@3.43.0-0.3.pre-arm64`), see [arm64.md](arm64.md#releases-that-run-natively). The `-x64` name installs the archive.
+- Release 0.2.6 also fails like this for a name without a suffix that has an x64 build only on ARM64 (`flutter@2.10.5` on Apple silicon), which the unreleased plugin [answers with the name to use](#flutter-2105-has-an-x64-build-only), and for any suffix on a release without architecture metadata (`1.22.6-x64`).
 - An OpenHarmony name with `+ohos-` (`3.41.9+ohos-1.0.2`), when the plugin is older than 0.2.5 and does not know `+ohos-`. Update the plugin, see [ohos.md](ohos.md#names-and-releases).
+
+### `flutter 2.10.5 has an x64 build only`
+
+```
+plugin [PreInstall] method error: ~/.vfox/plugin/flutter/hooks/pre_install.lua:88: flutter 2.10.5 has an x64 build only, which needs emulation on arm64: install flutter@2.10.5-x64 for it
+stack traceback:
+	...
+failed to install flutter
+```
+
+Unreleased. The machine is ARM64 and Flutter published only an x64 build of the release, which a name without a suffix does not install. Ask for it with `-x64`: macOS runs it through Rosetta, Windows through its x64 emulation, and Linux only where something emulates x64. See [arm64.md](arm64.md).
+
+### An install succeeds and has no files
+
+```
+$ vfox install flutter@3.47.4
+Preinstalling flutter@3.47.4...
+Install flutter@3.47.4 success!
+Please use vfox use flutter@3.47.4 to use it.
+```
+
+vfox 0.5.0 and 0.5.1 with release 0.2.6 or older, within 12 hours of a `vfox search flutter` or of an earlier install: nothing is downloaded and the version is an empty directory, and `stable` and `beta` fail with `no information about the current version`. These two vfox versions answer the plugin's own request for the list of releases from a cache that holds no download addresses. Unreleased: the plugin takes its list another way, so installs work with them. With release 0.2.6, update vfox to 0.5.2 or later. In both cases remove the empty version first, with `vfox uninstall flutter@3.47.4`, since `vfox install` answers `flutter@3.47.4 is already installed`.
+
+With vfox 0.5.0 to 0.6.6 and release 0.2.6 or older, an install can also leave `vfox search flutter` without OpenHarmony builds for 12 hours, because vfox keeps the list that the install asked for. Unreleased: it does not. `vfox config cache.availableHookDuration 0` turns the cache off.
 
 ### `flutter@stable is not installed`
 
@@ -78,18 +103,22 @@ The messages come from the plugin and name the step that failed, see [arm64.md](
 
 | Message | Meaning |
 | --- | --- |
-| `cannot resolve the vfox home directory` | Neither `VFOX_HOME`, `HOME` nor `USERPROFILE` is set, so the plugin does not know where to make `.vfox/tmp/<name>` |
-| `cmd.exe cannot take a path with %, " or a control character: <dir>` | Unreleased. Windows: the work directory `<dir>` holds one of these, for example a `%` from your user name, which cmd.exe would expand even in quotes. Set `VFOX_HOME`, which also moves the vfox home, to a directory without it |
-| `failed to initialize git in <dir> (is git installed?)` | `git init` failed: `git` is missing, or the directory cannot be written |
-| `failed to fetch tag 3.47.4 from https://github.com/flutter/flutter.git` | All three fetches failed. `git` printed its own error above the message. Check that GitHub answers, or set `VFOX_FLUTTER_GITHUB_MIRROR`, see [mirror.md](mirror.md#github-mirror-for-source-installs) |
-| `failed to check out 3.47.4 in <dir>` | `git checkout` of the fetched tag failed |
-| `the checkout at 3.47.4 has no engine version pin` | The checkout has no `bin/internal/engine.version`, so it is not a Flutter SDK |
-| `failed to move file, err:rename ...: invalid cross-device link` (Windows: `... to a different disk drive.`) | vfox's own message, for OpenHarmony builds too: vfox moves the checkout with a rename, and `storage.sdkPath` is on another file system or drive than the work directory. Remove that setting, set `VFOX_HOME` to a directory on the disk you want instead, which moves SDKs, plugins and the work directory below it, and run `vfox add flutter` again |
+| `cannot reach <address> (is git installed?)` | Unreleased. `git ls-remote` failed three times, before vfox changed anything: `git` is missing, or the repository does not answer. `git` printed its own error above the message. Check that GitHub answers, or set `VFOX_FLUTTER_GITHUB_MIRROR`, see [mirror.md](mirror.md#github-mirror-for-source-installs) |
+| `cmd.exe cannot take a path with %, " or a control character: <dir>` | Unreleased. Windows: the install directory `<dir>` holds one of these, for example a `%` from your user name, which cmd.exe would expand even in quotes. Set `VFOX_HOME` or `storage.sdkPath` to a directory without it |
+| `failed to initialize git in <dir> (is git installed?)` | `git init` failed: `git` is missing, or the directory cannot be written. On Windows with vfox 1.0.12 or older, also a `<dir>` with a space or a character such as `&`: update vfox, or set `VFOX_HOME` or `storage.sdkPath` to a directory without them |
+| `failed to fetch <commit> from <address>` | Unreleased. The repository answered, but three fetches of the release's commit failed: a mirror that does not have it, or a connection that broke off |
+| `failed to check out <commit> in <dir>` | `git checkout` of what was fetched failed |
+| `the checkout at <commit> has no engine version pin` | The checkout has no `bin/internal/engine.version`, so it is not a Flutter SDK |
+| `failed to tag <commit> as <name> in <dir>` | Unreleased. `git tag` failed, or the release's name holds characters a tag of the plugin does not |
+| `vfox installed no files into <dir>` | Unreleased. vfox ran the plugin's last step without the checkout that the first one planned. Please [report it](#reporting-a-problem) |
 | `Using GitHub mirror https://gh-proxy.org/https://github.com/flutter/flutter.git` | Not an error: `VFOX_FLUTTER_GITHUB_MIRROR` is in use |
+| `cannot resolve the vfox home directory` | Release 0.2.6 and older: neither `VFOX_HOME`, `HOME` nor `USERPROFILE` is set |
+| `failed to fetch tag 3.47.4 from <address>` | Release 0.2.6 and older: all three fetches of the release's tag failed |
+| `failed to move file, err:rename ...: invalid cross-device link` (Windows: `... to a different disk drive.`) | Release 0.2.6 and older, also for OpenHarmony builds: they check out below `.vfox/tmp`, and vfox cannot move that to a `storage.sdkPath` on another file system or drive ([vfox#878](https://github.com/version-fox/vfox/issues/878)). Update the plugin, or remove the setting, set `VFOX_HOME` to a directory on that disk instead and run `vfox add flutter` again |
 
-A failed install leaves `.vfox/tmp/<name>` under `$VFOX_HOME`, or under your home directory, behind. Delete it. The next install of the same name deletes it anyway.
+The messages of the checkout come as `plugin [PostInstall] method error:`, and vfox removes the directory of the install, so nothing is left. Release 0.2.6 and older leave `.vfox/tmp/<name>` under `$VFOX_HOME`, or under your home directory, behind: delete it.
 
-A fetch that moves less than 1 KB/s for a minute is abandoned and counts as a failed attempt, which is how a stalled connection ends up in `failed to fetch tag`.
+A transfer under 1 KB/s for a minute is abandoned and counts as a failed attempt, which is how a stalled connection ends up in one of these messages.
 
 ### OpenHarmony builds
 
@@ -99,12 +128,12 @@ A fetch that moves less than 1 KB/s for a minute is abandoned and counts as a fa
 | `Warning: the OpenHarmony releases could not be read from gitcode.com (<error>), so only the official releases are listed.` | Printed on stderr by `vfox search`, and by the `latest` of `vfox install`, when two attempts did not get the list. The official releases are listed as usual, and an OpenHarmony build still installs by its name. |
 | `flutter 3.47.7-ohos-1.0.0 is not an OpenHarmony release` | The name has `-ohos-` in it, and gitcode.com has no release by that name |
 | `flutter 3.41.10-ohos-1.0.0 has no architecture variants` | The name had `-x64` or `-arm64` after it |
-| `failed to fetch <commit> from https://gitcode.com/CPF-Flutter/flutter_flutter.git` | All three fetches failed. Unreleased: with `VFOX_FLUTTER_OHOS_REPOSITORY` the address is that repository, which has to hold the commit, see [mirror.md](mirror.md#openharmony-repository). For a release without a commit hash the message names its tag, `refs/tags/<name>` |
+| `cannot reach <address> (is git installed?)` | Unreleased. `git ls-remote` of gitcode.com, or of `VFOX_FLUTTER_OHOS_REPOSITORY`, failed three times, before vfox changed anything |
+| `failed to fetch <commit> from https://gitcode.com/CPF-Flutter/flutter_flutter.git` | All three fetches failed. Unreleased: with `VFOX_FLUTTER_OHOS_REPOSITORY` the address is that repository, which has to hold the commit, see [mirror.md](mirror.md#openharmony-repository). For a release without a commit hash the message names its tag, `refs/tags/<name>`. The other messages of a checkout are the ones of [source installs](#source-installs-linux-arm64-and-windows-arm64) |
 | `Using OpenHarmony repository <address>` | Unreleased. Not an error: `VFOX_FLUTTER_OHOS_REPOSITORY` is in use |
 | `VFOX_FLUTTER_OHOS_REPOSITORY needs the release to name a commit hash, and gitcode.com names <name>` | Unreleased. gitcode.com gave a branch name for the release, which another repository could point at any code. Unset the variable to install it |
 | `VFOX_FLUTTER_OHOS_REPOSITORY needs a URL or an absolute path, not <address>` | Unreleased. The value is a relative path, which `git` would look for inside the checkout |
 | `cmd.exe cannot take the address in VFOX_FLUTTER_OHOS_REPOSITORY: <address>` | Unreleased. Windows: the address holds a double quote or a control character, or a `%` together with a character that a plain URL does not have, such as a `\` or a `?` |
-| `failed to tag <commit> as <name> in <dir>` | Unreleased. `git tag` failed, or the release's name holds characters a tag of the plugin does not |
 
 See [ohos.md](ohos.md).
 
@@ -128,7 +157,8 @@ The plugin reaches `storage.googleapis.com` (or your mirror), `gitcode.com` and,
 | The release index, once more before that for a channel | 3, and 1 in release 0.2.6 (unreleased) | 5 seconds |
 | OpenHarmony releases from gitcode.com, to install an OpenHarmony build | 5 | 10 seconds, but 30, 60, 120 and 180 seconds after HTTP 429 |
 | OpenHarmony releases from gitcode.com, to list versions | 2 | 2 seconds. HTTP 429 ends the attempts |
-| `git fetch` of a source install or an OpenHarmony build | 3 | none. A transfer under 1 KB/s for a minute counts as failed |
+| `git ls-remote` before a source install or an OpenHarmony build (unreleased) | 3 | none. A transfer under 1 KB/s for a minute counts as failed |
+| `git fetch` of a source install or an OpenHarmony build | 3 | the same |
 
 vfox's own proxy setting covers the plugin's requests and the archive download:
 

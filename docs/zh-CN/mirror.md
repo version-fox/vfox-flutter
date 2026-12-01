@@ -140,7 +140,7 @@ $env:VFOX_FLUTTER_GITHUB_MIRROR = "https://gh-proxy.org/"
 Using GitHub mirror https://gh-proxy.org/https://github.com/flutter/flutter.git
 ```
 
-只有对 `flutter/flutter` 的克隆会走它。这个镜像必须是 gh-proxy 这样的服务：前缀后面接完整的 GitHub 地址就能用。镜像不响应时，安装会在三次尝试之后以 `failed to fetch tag 3.47.4 from <地址>` 失败，见 [troubleshooting.md](troubleshooting.md#源码安装linux-arm64-和-windows-arm64)。
+只有对 `flutter/flutter` 的克隆会走它。这个镜像必须是 gh-proxy 这样的服务：前缀后面接完整的 GitHub 地址就能用。未发布：插件通过它拉取发布索引写明的提交，git 按这个提交号校验收到的内容，所以镜像换不进别的代码。镜像不响应时，三次尝试之后以 `cannot reach <地址>` 失败；镜像里没有这个提交时以 `failed to fetch <提交> from <地址>` 失败。0.2.6 拉取的是该版本的标签，失败时报 `failed to fetch tag 3.47.4 from <地址>`。见 [troubleshooting.md](troubleshooting.md#源码安装linux-arm64-和-windows-arm64)。
 
 ## OpenHarmony 仓库
 
