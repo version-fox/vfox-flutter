@@ -61,6 +61,8 @@ CI 跳过这个运行器镜像（每次构建要花好几分钟），直接在�
 
 每个组合运行时，`VFOX_HOME` 都指向一个含空格的路径（`C:\Users\John Doe\.vfox`），对应 [vfox#723](https://github.com/version-fox/vfox/issues/723)。vfox 从 1.0.13 起能处理这样的路径（[vfox#712](https://github.com/version-fox/vfox/pull/712)），所以 `latest` 和 `main` 都带着这个修复。
 
+每个组合还会在名为 `R&D` 的目录下放一个只有占位文件的 SDK，检查 `vfox link --detect flutter` 能找到它，因为 cmd.exe 遇到没加引号的 `&` 就结束命令。
+
 ### x64
 
 1. 在 Windows PowerShell 5.1 中执行：

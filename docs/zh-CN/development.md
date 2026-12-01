@@ -18,6 +18,7 @@ lib/source.lua            Linux ARM64 和 Windows ARM64 的源码安装
 lib/ohos.lua              OpenHarmony 发布版本和检出
 lib/manifest.lua          Fingerprint 的 HEAD 读取、旧的 `.vfox-manifest`，以及 pubspec.lock 的修正
 lib/detect_sdk.lua        给 Detect 用的知名安装位置和 SDK 判定
+lib/shell.lua             把路径写成命令行上的一个词
 tests/hooks_test.lua      离线的 hook 测试
 tests/e2e/                容器测试，见 e2e.md
 Injection.lua             vfox 注入内容的类型提示，从不加载
@@ -48,7 +49,7 @@ vfox 加载 `metadata.lua`，在命令需要时调用 hook，并把 `PLUGIN` 和
 - `Fingerprint` 把 SDK 检出所在的提交作为 `facts.head` 报告，只从文件读 `.git/HEAD`（以及它指向的 ref 或 `packed-refs`）：不跑进程，不访问网络，远快于 hook 要求的 50 毫秒。没有可检查的东西（没有 `.git`）时返回 nil，vfox 就保持安静。压缩包安装、源码安装和 OpenHarmony 构建版本都会报告，还带着 `.git` 的登记副本（Homebrew、mise、asdf、FVM、手动安装）也一样。`PreUse` 在 vfox 1.1.0 及更新的版本上跳过自己的漂移检查（`supportsFingerprint(ctx.runtimeVersion)`），以免同一处漂移报两次；更老的 vfox 保留插件自己的 `.vfox-manifest` 警告。
 - `Detect` 给 `vfox link --detect` 扫描那些人都知道的安装位置：macOS 上 Homebrew 的 Caskroom、mise（`$MISE_DATA_DIR`，否则 `~/.local/share/mise`）和 asdf（`$ASDF_DATA_DIR`，否则 `~/.asdf`）的安装目录、FVM 的 versions，以及几个手动安装的目录（Windows 上还有 `C:\src\flutter`）。`bin` 里有 `flutter`（或 `flutter.bat`）、根目录 `version` 文件写着 vfox 能拿来登记的名字，才算一个 SDK，备注里写它是在哪里找到的。`lib` 里的模块不能和 hook 同名：vfox 先搜 `hooks/` 再搜 `lib/`，所以 `require("detect")` 会载入 `hooks/detect.lua` 自己，造成循环，这就是模块放在 `lib/detect_sdk.lua` 的原因。
 - vfox 用 Go 的 `archive/tar` 解压 `.tar.xz`，它给文件打上的是解压时的时间，而不是压缩包里存的时间。官方的 `tar -xf` 流程会保留那些时间，于是 `packages/flutter_tools/pubspec.lock` 比 `pubspec.yaml` 新。vfox 安装之后，两者共用解压的时间，谁最后写入谁就显得更新，所以 `bin/internal/shared.sh` 可能发现 `pubspec.yaml` 比 `pubspec.lock` 新，在第一次运行时重新构建工具（`Building flutter tool...`）。`manifest.touchPubspecLock` 在所有平台上重写 `pubspec.lock`，把顺序恢复过来（[#37](https://github.com/version-fox/vfox-flutter/issues/37)）。源码安装按设计就要在第一次运行时构建工具。
-- Windows 上的命令行，在 vfox 1.0.13 及更新的版本里原样交给 `cmd.exe`（[vfox#712](https://github.com/version-fox/vfox/pull/712)），更老的版本会再加一层引号。`lib/git.lua` 和 `lib/manifest.lua` 里的 `quote` 只给含有空白字符的路径加双引号，其他路径保持原样，这样带空格的路径在 1.0.13 上可用，不带空格的路径在更老的版本上也依然可用。
+- Windows 上的命令行，在 vfox 1.0.13 及更新的版本里原样交给 `cmd.exe`（[vfox#712](https://github.com/version-fox/vfox/pull/712)），更老的版本会再加一层引号，于是加了引号的路径到 `git` 手里会带着引号。命令行上的每个路径都经过 `lib/shell.lua` 里的 `quote`。只由字母、数字、非 ASCII 字符和 `\ : . _ ~ + ' -` 组成的路径保持原样，两种版本上都能用。其他路径加双引号，让空格不会把它拆开，目录名里的 `&` 也不会结束命令；在更老的版本上这样的路径会失败，带空格的路径一直如此。cmd 在双引号里也会展开 `%NAME%`，所以带 `%`、双引号或控制字符的路径，`quote` 返回 `nil`，对应的命令不执行：`Detect` 和旧的漂移检查跳过这个目录，源码安装打印一条提示后停下。
 - `os.execute` 报告成功的方式，视所用的 Lua 而定，可能是 `0`，也可能是 `true`，`lib/git.lua` 里的 `exec` 两者都接受。插件在 `Fingerprint` 之外读取 `git` 的输出靠的是 `io.popen`（旧的漂移检查、源码安装的 `git` 命令），`Detect` 列安装目录也靠它；没有输出或失败的命令读出来是 `nil`，所以 `lib/manifest.lua` 里缺少 `git` 时不会有任何察觉。`Fingerprint` 本身从不用 `io.popen` 或 `os.execute`。
 - `lib/git.lua` 的工作目录依次取自 `VFOX_HOME`、`HOME`、`USERPROFILE`，再加上 `.vfox/tmp/<名称>`。设置了 `VFOX_HOME` 时就是 `$VFOX_HOME/.vfox/tmp/<名称>`，比 vfox 主目录低一层 `.vfox`。安装失败时这个目录不会被删除。
 - `git` 用的是你的配置，只有 `git.init` 写进检出里的两项设置例外：`core.longpaths=true`，以及 `core.autocrlf=false`，因为全局的 `true` 会让 Flutter 的 shell 脚本带上 CRLF（见 [arm64.md](arm64.md#限制)）。在 Windows 上 `false` 写出的 CRLF 文件和 `true` 一样，因为那里的 `core.eol` 是 native。这是 git 本身的工作方式，我们在 Linux 上用 `core.eol=crlf` 和 Flutter 的 `.gitattributes`（第一条是 `* text=auto`）检查过：两种设置写出的文件同样是 CRLF，`bin/flutter` 则保持 LF。Windows ARM64 的容器测试装的就是这样的检出。拉取时会加上 `http.lowSpeedLimit=1000` 和 `http.lowSpeedTime=60`，`GIT_HTTP_LOW_SPEED_LIMIT` 和 `GIT_HTTP_LOW_SPEED_TIME` 可以覆盖它们。
@@ -109,7 +110,8 @@ go run github.com/yuin/gopher-lua/cmd/glua@v1.1.1 tests/hooks_test.lua
 - 重新发布过的压缩包保留它最新的条目，不同的版本或渠道绝不会合并；
 - ARM64 的源码安装从第一个能用原生 Dart SDK 运行的版本开始；
 - 检出不会采用你 git 配置里的 `core.autocrlf`（这一项运行真正的 `git`，没有它就跳过）；
-- 不支持的 CPU 会在提示里点出名字。
+- 不支持的 CPU 会在提示里点出名字；
+- 在 Windows 上，`Detect`、源码安装和旧的漂移检查的命令行会给不普通的路径加引号，带 `%`、双引号或控制字符的路径不执行命令。
 
 `Fingerprint` 的文件读取和 `PreUse` 的版本判断不在这个文件里，`Detect` 在（管理器布局、版本文件命名，以及 Windows 的目录列出）。源码安装和 OpenHarmony 构建版本也只测到它们的 `git` 命令为止。这些由容器测试覆盖，见 [e2e.md](e2e.md)。lint、许可证头和容器测试见 [e2e.md](e2e.md#本地检查)。
 

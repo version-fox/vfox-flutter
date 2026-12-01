@@ -4,6 +4,10 @@
 
 What changed in each release, as a user notices it. GitHub's release pages and the pull requests linked below have the rest. The newest release is 0.2.6. When `main` is ahead of it, the changes it has are listed first, under "Unreleased", and [install-from-source.md](install-from-source.md) gets you those now.
 
+## Unreleased
+
+- Windows: a `&` in a folder name no longer ends the plugin's command there and runs the rest of the name as another command. Earlier releases quoted a path only when it had a space. A path with any character that cmd.exe could read as more than a name is now quoted, so `vfox link --detect flutter` finds SDKs below a folder such as `C:\R&D`. A path with `%`, a double quote or a control character is left off the command line: `--detect` skips it, and a source install stops with a [message](troubleshooting.md#source-installs-linux-arm64-and-windows-arm64). vfox 1.0.12 and older cannot pass a quoted path on.
+
 ## 0.2.6 (2026-11-10)
 
 - Drift detection goes through vfox's `Fingerprint` hook ([#55](https://github.com/version-fox/vfox-flutter/pull/55)) (needs vfox 1.1.0 or later): the plugin reports the SDK checkout's git HEAD from files only, vfox records it in the version's receipt and reports `sdk.drift` after `vfox use` and in `vfox doctor`, fixed with `vfox install --reinstall`. Linked copies from other managers (Homebrew, mise, asdf, FVM, manual installs) are covered the same way when they still carry their `.git`, as an info-level notice that vfox does not own. The plugin no longer writes `.vfox-manifest` on new vfox and no longer prints its own warning there, so the same drift is not reported twice; vfox older than 1.1.0 keeps the old warning. See [flutter-upgrade.md](flutter-upgrade.md).

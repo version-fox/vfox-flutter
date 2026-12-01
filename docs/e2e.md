@@ -128,6 +128,10 @@ space (`C:\Users\John Doe\.vfox`), mirroring
 paths since 1.0.13 ([vfox#712](https://github.com/version-fox/vfox/pull/712)),
 so both `latest` and `main` carry the fix.
 
+Each combination also puts a stand-in SDK below a directory named `R&D` and
+checks that `vfox link --detect flutter` finds it, because cmd.exe ends a
+command at a bare `&`.
+
 ### x64
 
 1. Execute in Windows PowerShell 5.1,
