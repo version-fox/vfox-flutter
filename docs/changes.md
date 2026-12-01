@@ -6,7 +6,7 @@ What changed in each release, as a user notices it. GitHub's release pages and t
 
 ## Unreleased
 
-- Windows: a `&` in a folder name no longer ends the plugin's command there and runs the rest of the name as another command. Earlier releases quoted a path only when it had a space. A path with any character that cmd.exe could read as more than a name is now quoted, so `vfox link --detect flutter` finds SDKs below a folder such as `C:\R&D`. A path with `%`, a double quote or a control character is left off the command line: `--detect` skips it, and a source install stops with a [message](troubleshooting.md#source-installs-linux-arm64-and-windows-arm64). vfox 1.0.12 and older cannot pass a quoted path on.
+- Windows: a `&` in a folder name no longer ends the plugin's command there and runs the rest of the name as another command. Earlier releases quoted a path only when it had a space ([#57](https://github.com/version-fox/vfox-flutter/pull/57)). A path with any character that cmd.exe could read as more than a name is now quoted, so `vfox link --detect flutter` finds SDKs below a folder such as `C:\R&D`. A path with `%`, a double quote or a control character is left off the command line: `--detect` skips it, and a source install stops with a [message](troubleshooting.md#source-installs-linux-arm64-and-windows-arm64). vfox 1.0.12 and older cannot pass a quoted path on.
 
 ## 0.2.6 (2026-11-10)
 
