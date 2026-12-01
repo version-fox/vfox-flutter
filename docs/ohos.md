@@ -75,7 +75,7 @@ The plugin recognizes a release by `-ohos-` or `+ohos-` in the name of its tag.
    [mirror.md](mirror.md#openharmony-repository). Unreleased: it also tags the commit with
    the release's name, which is where `flutter --version` reads the version from. Releases
    0.2.6 and older make no tag, see
-   [troubleshooting.md](troubleshooting.md#flutter-version-says-000-unknown).
+   [troubleshooting.md](troubleshooting.md#flutter---version-says-000-unknown).
 3. It checks that `bin/internal/engine.version` exists, and hands the directory to vfox,
    which moves it to the install location.
 

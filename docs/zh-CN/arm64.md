@@ -79,7 +79,7 @@ Linux ARM64 和 Windows ARM64 会为“有 x64 构建、并且能用原生 Dart 
 
 得到的是只含一个提交的浅克隆，带着该版本的标签，位于它渠道的分支上。它大约 225 MB，3.47.7 在网速很快时拉取用了 10 秒。`flutter --version` 会显示版本和渠道，比如 `Flutter 3.47.4 • channel stable`。检出里没有 `origin` 远端，所以它同时显示 `unknown source`，`flutter doctor` 会警告 `Unknown upstream repository`：有了远端，Flutter 检查新版本时会执行 `git fetch --tags`，把完整历史拉进这个浅克隆（2026-12-01 实测超过 400 MB）。
 
-未发布：0.2.6 及更早的版本既不拉标签也不检出分支。它们的源码安装在 `channel [user-branch]` 上报告 `0.0.0-unknown`，要求 Flutter 版本的应用执行 `flutter pub get` 会失败，见 [troubleshooting.md](troubleshooting.md#flutter-version-显示-000-unknown)。
+未发布：0.2.6 及更早的版本既不拉标签也不检出分支。它们的源码安装在 `channel [user-branch]` 上报告 `0.0.0-unknown`，要求 Flutter 版本的应用执行 `flutter pub get` 会失败，见 [troubleshooting.md](troubleshooting.md#flutter---version-显示-000-unknown)。
 
 安装失败会把这个目录留下。下次安装同名版本时会先删掉它，你自己删也没问题。
 

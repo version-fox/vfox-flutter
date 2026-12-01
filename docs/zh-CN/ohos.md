@@ -50,7 +50,7 @@ vfox search flutter
 ## 安装如何进行
 
 1. 插件向 `https://gitcode.com/api/v5/repos/CPF-Flutter/flutter_flutter/releases` 请求发布版本列表，最多五次，再按标签名找到对应的发布版本。它的 `target_commitish` 就是要安装的提交。未发布：列表按每页 100 个读取（0.2.6 只读第一页，即最老的 100 个版本）；`target_commitish` 不是提交哈希时，拉取该版本的标签。
-2. 在 `$VFOX_HOME` 下的 `.vfox/tmp/<名称>` 里（没设置 `VFOX_HOME` 就在你的主目录下，即 `~/.vfox/tmp/3.41.10-ohos-1.0.0`）执行 `git init`，然后 `git fetch --depth 1 https://gitcode.com/CPF-Flutter/flutter_flutter.git <提交>`，最多三次，再执行 `git checkout FETCH_HEAD`。未发布：`VFOX_FLUTTER_OHOS_REPOSITORY` 可以改从另一个仓库拉取这个提交，见 [mirror.md](mirror.md#openharmony-仓库)。未发布：它还会给这个提交打上以发布版本命名的标签，`flutter --version` 就从那里读版本号。0.2.6 及更早的版本不打标签，见 [troubleshooting.md](troubleshooting.md#flutter-version-显示-000-unknown)。
+2. 在 `$VFOX_HOME` 下的 `.vfox/tmp/<名称>` 里（没设置 `VFOX_HOME` 就在你的主目录下，即 `~/.vfox/tmp/3.41.10-ohos-1.0.0`）执行 `git init`，然后 `git fetch --depth 1 https://gitcode.com/CPF-Flutter/flutter_flutter.git <提交>`，最多三次，再执行 `git checkout FETCH_HEAD`。未发布：`VFOX_FLUTTER_OHOS_REPOSITORY` 可以改从另一个仓库拉取这个提交，见 [mirror.md](mirror.md#openharmony-仓库)。未发布：它还会给这个提交打上以发布版本命名的标签，`flutter --version` 就从那里读版本号。0.2.6 及更早的版本不打标签，见 [troubleshooting.md](troubleshooting.md#flutter---version-显示-000-unknown)。
 3. 检查 `bin/internal/engine.version` 是否存在，然后把这个目录交给 vfox，由它移动到安装位置。
 
 得到的是只含一个提交的浅克隆，3.41.10-ohos-1.0.0 是 224 MB，网速很快时安装用了 19 秒。安装会等待 gitcode.com：它的 API 回答 HTTP 429（被限流）时，插件在五次尝试之间依次等 30、60、120 和 180 秒，遇到其他错误则每次间隔十秒。

@@ -126,7 +126,7 @@ whole history into the shallow clone (more than 400 MB, measured on 2026-12-01).
 Unreleased: release 0.2.6 and older fetch no tag and check out no branch. Their source
 installs report `0.0.0-unknown` on `channel [user-branch]`, and `flutter pub get` fails for
 an app that asks for a Flutter version, see
-[troubleshooting.md](troubleshooting.md#flutter-version-says-000-unknown).
+[troubleshooting.md](troubleshooting.md#flutter---version-says-000-unknown).
 
 A failed install leaves the directory behind. The next install of the same name starts
 by deleting it, and it is safe to delete yourself.
