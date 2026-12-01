@@ -205,6 +205,7 @@ func runOne(t *testing.T, ctx context.Context, image, platform string, c common.
 	setupVfox(ctx, t, ctr, box, c.Vfox)
 	checkBogusMirrorRejected(ctx, t, ctr, box, flavor, version)
 	checkBogusGithubMirrorRejected(ctx, t, ctr, box, flavor, version)
+	checkRetriesWait(ctx, t, ctr, box, flavor, version)
 
 	activation := fetchActivation(ctx, t, ctr, box)
 	installFlutterVersion(ctx, t, ctr, box, version)
