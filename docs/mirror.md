@@ -53,7 +53,7 @@ installs through it.
 | --- | --- | --- |
 | Archive: Linux x64, macOS, Windows x64, and `-x64` anywhere | `FLUTTER_STORAGE_BASE_URL` | `FLUTTER_STORAGE_BASE_URL` |
 | Source: Linux ARM64 and Windows ARM64 | `FLUTTER_STORAGE_BASE_URL` | GitHub, with `VFOX_FLUTTER_GITHUB_MIRROR` |
-| OpenHarmony | gitcode.com, no mirror | gitcode.com, or `VFOX_FLUTTER_OHOS_REPOSITORY` (unreleased) |
+| OpenHarmony | gitcode.com, no mirror | gitcode.com, or `VFOX_FLUTTER_OHOS_REPOSITORY` |
 
 Installing an OpenHarmony build does not read the release index at all, but
 `vfox search flutter` does, because it lists the official releases next to them.
@@ -162,24 +162,23 @@ The mirror only rewrites URLs that start with `https://github.com/`,
 so the `FLUTTER_STORAGE_BASE_URL` variable above is unaffected.
 
 A value without a trailing slash gets one, and the install prints the address it
-clones from (unreleased: with a user name, a password and a query in it replaced by `***`):
+clones from, with a user name, a password and a query in it replaced by `***`:
 
 ```
 Using GitHub mirror https://gh-proxy.org/https://github.com/flutter/flutter.git
 ```
 
 Only the clone of `flutter/flutter` goes through it. The mirror has to be a service that
-takes the full GitHub address after its prefix, as gh-proxy does. Unreleased: the plugin
-fetches the commit that the release index names through it, and git checks what arrives
-against that commit, so a mirror cannot hand out other code. A mirror that does not answer
-fails with `cannot reach <address>`, after three attempts, and one that does not have the
-commit with `failed to fetch <commit> from <address>`. Release 0.2.6 fetches the release's
-tag and fails with `failed to fetch tag 3.47.4 from <address>`. See
+takes the full GitHub address after its prefix, as gh-proxy does. The plugin fetches the
+commit that the release index names through it, and git checks what arrives against that
+commit, so a mirror cannot hand out other code. A mirror that does not answer fails with
+`cannot reach <address>`, after three attempts, and one that does not have the commit with
+`failed to fetch <commit> from <address>`. See
 [troubleshooting.md](troubleshooting.md#source-installs-linux-arm64-and-windows-arm64).
 
 ## OpenHarmony repository
 
-Unreleased. An install of an OpenHarmony build fetches the release's commit from
+An install of an OpenHarmony build fetches the release's commit from
 `https://gitcode.com/CPF-Flutter/flutter_flutter.git`. `VFOX_FLUTTER_OHOS_REPOSITORY` names
 another repository to fetch it from, such as a mirror you keep: a URL or an absolute path
 that `git fetch` takes. A relative path is refused, and on Windows so is a path with `%`, a

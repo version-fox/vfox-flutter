@@ -24,9 +24,9 @@ vfox install flutter@3.41.10-ohos-1.0.0
 vfox use --global flutter@3.41.10-ohos-1.0.0
 ```
 
-The newest releases of the 3.41, 3.35 and 3.27 lines are `3.41.10-ohos-1.0.0`,
-`3.35.8-ohos-1.0.3` and `3.27.5-ohos-1.0.7`, and [Names and releases](#names-and-releases)
-lists all of them. List the current ones with,
+On 2026-12-02 the newest releases of the 3.44, 3.41, 3.35 and 3.27 lines were
+`3.44.9+ohos-1.0.0`, `3.41.9+ohos-1.0.4`, `3.35.7+ohos-1.0.7` and `3.27.4+ohos-1.1.1`, and
+[Names and releases](#names-and-releases) lists all of them. List the current ones with,
 
 ```bash
 vfox search flutter
@@ -38,19 +38,20 @@ A name is a version number, `-ohos-` or `+ohos-`, and the fork's own release num
 is release 1.0.0 of the fork's 3.41.10 line. In a `-ohos-` name the first number is the fork's own label, and
 it does not always name a Flutter release: Flutter has no 3.41.10, 3.35.8, 3.27.5 or 3.22.4, and the branch
 behind `3.41.10-ohos-1.0.0` is called `oh-3.41.9-release`. The fork's newer tags, from 2026-10-15, use the number
-of the official release instead, with `+ohos-` after it (`3.41.9+ohos-1.0.2`). These were the 25
-releases the plugin listed on 2026-10-21, newest first within each line:
+of the official release instead, with `+ohos-` after it (`3.41.9+ohos-1.0.2`). These were the 30
+releases the plugin listed on 2026-12-02, newest first within each line:
 
 | Starts with | Releases (after `-ohos-` or `+ohos-`) |
 | --- | --- |
+| 3.44.9+ohos- | `1.0.0` |
 | 3.41.10-ohos- | `1.0.0`, `0.0.1-canary1` |
-| 3.41.9+ohos- | `1.0.2` |
+| 3.41.9+ohos- | `1.0.4`, `1.0.2` |
 | 3.35.8-ohos- | `1.0.3`, `1.0.1`, `0.0.3` |
-| 3.35.7+ohos- | `1.0.5` |
+| 3.35.7+ohos- | `1.0.7`, `1.0.5` |
 | 3.27.5-ohos- | `1.0.7`, `1.0.6`, `1.0.5`, `1.0.3`, `1.0.0` |
-| 3.27.4+ohos- | `1.0.9` |
+| 3.27.4+ohos- | `1.1.1`, `1.0.9` |
 | 3.22.4-ohos- | `1.1.4`, `1.1.3` |
-| 3.22.3+ohos- | `1.1.6` |
+| 3.22.3+ohos- | `1.1.8`, `1.1.6` |
 | 3.22.1-ohos- | `1.1.1`, `1.0.9`, `1.0.1`, `0.1.2`, `0.1.1` |
 | 3.7.12-ohos- | `1.1.7`, `1.1.1`, `1.0.7`, `1.0.6` |
 
@@ -64,10 +65,9 @@ The plugin recognizes a release by `-ohos-` or `+ohos-` in the name of its tag.
 
 1. The plugin asks `https://gitcode.com/api/v5/repos/CPF-Flutter/flutter_flutter/releases`
    for the releases, up to five times, and finds the release by the name of its tag. Its
-   `target_commitish` is the commit to install. Unreleased: it reads the list a page of 100 at
-   a time (release 0.2.6 reads the first page only, the oldest 100 releases), and when
-   `target_commitish` is not a commit hash it fetches the release's tag.
-2. Unreleased: it asks the repository for its refs (`git ls-remote`), so that an install that
+   `target_commitish` is the commit to install. It reads the list a page of 100 at a time,
+   and when `target_commitish` is not a commit hash it fetches the release's tag.
+2. It asks the repository for its refs (`git ls-remote`), so that an install that
    cannot reach it stops before vfox changes anything. vfox makes the install directory, and
    the plugin runs `git init` in it, then
    `git fetch --depth 1 https://gitcode.com/CPF-Flutter/flutter_flutter.git <commit>`, up to
@@ -77,11 +77,8 @@ The plugin recognizes a release by `-ohos-` or `+ohos-` in the name of its tag.
    `flutter --version` reads the version from, and checks that `bin/internal/engine.version`
    exists. Where a step fails, vfox removes the directory.
 
-Release 0.2.6 and older check the commit out in `.vfox/tmp/<name>` below your home or
-`$VFOX_HOME`, make no tag, so Flutter reports `0.0.0-unknown` (see
-[troubleshooting.md](troubleshooting.md#flutter---version-says-000-unknown)), and leave vfox to
-move the directory into place, which fails where `storage.sdkPath` is on another file system
-([vfox#878](https://github.com/version-fox/vfox/issues/878)).
+Installs made by release 0.2.6 and older have no tag, so Flutter reports `0.0.0-unknown`, see
+[troubleshooting.md](troubleshooting.md#flutter---version-says-000-unknown).
 
 The result is a shallow clone of one commit, 224 MB for 3.41.10-ohos-1.0.0, and the install
 took 19 seconds on a fast connection. An install waits for gitcode.com: when its API answers
@@ -113,7 +110,7 @@ gitcode.com at all.
 - **The mirrors of the official SDK don't apply.** `FLUTTER_STORAGE_BASE_URL` and
   `VFOX_FLUTTER_GITHUB_MIRROR` (see [mirror.md](mirror.md)) only affect official SDK
   downloads. OpenHarmony builds are cloned from gitcode, so both variables are ignored.
-  Unreleased: [`VFOX_FLUTTER_OHOS_REPOSITORY`](mirror.md#openharmony-repository) names
+  [`VFOX_FLUTTER_OHOS_REPOSITORY`](mirror.md#openharmony-repository) names
   another repository for the code. The release list comes from gitcode.com all the same.
 - **Stalled clones are retried.** A fetch from gitcode that stalls (under 1 KB/s for a
   minute) is abandoned and retried, up to three attempts; `GIT_HTTP_LOW_SPEED_LIMIT` /

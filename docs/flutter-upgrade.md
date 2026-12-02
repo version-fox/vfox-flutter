@@ -45,12 +45,12 @@ vfox use --global flutter@3.47.4
 `--detect` looks in the usual places (Homebrew's Caskroom, the install
 directories of mise and asdf, FVM's versions, a few manual-install locations)
 and links what it finds, under the name of the release each SDK records. What
-is already installed or linked is skipped, with the reason. Unreleased: it
-also looks where `XDG_DATA_HOME` (mise), `FVM_CACHE_PATH` and `FVM_HOME` move
-those directories, takes only the versions mise installed and not links such
-as `latest`, and finds SDKs of Flutter 3.38.0 and newer, which have no root
-`version` file for release 0.2.6 to read. Anything elsewhere is for the manual
-form, with the directory that holds `bin`:
+is already installed or linked is skipped, with the reason. It also looks
+where `XDG_DATA_HOME` (mise), `FVM_CACHE_PATH` and `FVM_HOME` move those
+directories, takes only the versions mise installed and not links such as
+`latest`, and finds SDKs of Flutter 3.38.0 and newer, which have no root
+`version` file. Anything elsewhere is for the manual form, with the directory
+that holds `bin`:
 
 ```bash
 vfox link flutter@brew-3.47.4 <path-to-the-flutter-sdk>
