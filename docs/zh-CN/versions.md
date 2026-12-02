@@ -12,7 +12,7 @@ vfox install flutter@stable              # stable 渠道当前指向的版本
 vfox install flutter@3.41.10-ohos-1.0.0  # OpenHarmony 构建版本
 ```
 
-版本必须整串匹配。`flutter@3.47` 和 `flutter@3` 不会选中最新的 3.47.x 或 3.x，而是报 `no installable runtime provided`。名字区分大小写（`flutter@Stable` 会失败），vfox 自己会去掉开头的 `v`，所以 `flutter@v3.47.4` 就是 `flutter@3.47.4`。
+`vfox install` 要求版本整串匹配。`flutter@3.47` 和 `flutter@3` 不会安装最新的 3.47.x 或 3.x，而是报 `no installable runtime provided`。名字区分大小写（`flutter@Stable` 会失败），vfox 自己会去掉开头的 `v`，所以 `flutter@v3.47.4` 就是 `flutter@3.47.4`。`vfox use` 还接受已安装名字的开头部分，见[使用](#使用)。
 
 ## 发布版本的名称
 
@@ -23,11 +23,11 @@ vfox install flutter@3.41.10-ohos-1.0.0  # OpenHarmony 构建版本
 | `3.47.7` | 稳定版 |
 | `3.50.0-0.1.pre` | beta 版。Flutter 的预发布版本都以 `.pre` 结尾 |
 | `3.47.4-x64`、`3.47.4-arm64` | 同一个版本的 x64 或 arm64 构建，见 [arm64.md](arm64.md) |
-| `1.22.6` | 没有架构元数据的老版本，在哪里装都一样，见 [arm64.md](arm64.md#没有架构元数据的发布版本) |
+| `1.22.6` | Flutter 索引没有标架构的老版本，是 x64 构建。未发布：ARM64 机器把它列为 `1.22.6-x64`，见 [arm64.md](arm64.md#没有架构元数据的发布版本) |
 | `3.41.10-ohos-1.0.0` | OpenHarmony 构建版本：这个分支 3.41.10 线上的 1.0.0 版，见 [ohos.md](ohos.md) |
 | `stable`、`beta` | 渠道，安装时会解析成一个具体的版本，见 [channels.md](channels.md) |
 
-插件列出的是 Flutter 1.17（2020 年 4 月）以后的版本。更早的版本 Flutter 带 `v` 前缀发布（`v1.12.13+hotfix.9` 是插件停下来的第一个），不提供安装。
+插件列出的是 Flutter 1.17（2020 年 4 月）以后的版本。更早的版本 Flutter 带 `v` 前缀发布（比如 `v1.12.13+hotfix.9`），不提供安装。
 
 ## 安装
 
@@ -35,9 +35,9 @@ vfox install flutter@3.41.10-ohos-1.0.0  # OpenHarmony 构建版本
 
 - 插件读取当前操作系统的 Flutter 发布索引：`https://storage.googleapis.com/flutter_infra_release/releases/` 下的 `releases_linux.json`、`releases_macos.json` 或 `releases_windows.json`；设置了 `FLUTTER_STORAGE_BASE_URL` 时则读取那个镜像下的同名文件（见 [mirror.md](mirror.md)）。最多请求三次，每次间隔五秒。
 - 版本必须与索引里的某个名字完全相同，见[发布版本的名称](#发布版本的名称)。没有发布过的版本会报 `no installable runtime provided`。
-- 不带架构后缀时，插件选本机架构的构建。没有架构元数据的版本只有一个压缩包，就用它。
+- 不带架构后缀时，插件选本机架构的构建。索引没有标架构的版本是 x64 构建，x64 机器安装它。未发布：ARM64 机器只在写 `-x64` 时安装它，Linux ARM64 从 `1.27.0-4.0.pre` 起则改用源码安装，见 [arm64.md](arm64.md#没有架构元数据的发布版本)。
 - vfox 用索引里的 SHA-256 校验和验证压缩包，并打印 `Verifying checksum ...`。解压之后会删除压缩包。
-- 在 Linux ARM64 和 Windows ARM64 上，插件安装的是 git 标签而不是压缩包，见 [arm64.md](arm64.md)。OpenHarmony 构建版本同样是 git 检出，见 [ohos.md](ohos.md)。两者都不做校验和验证。
+- 在 Linux ARM64 和 Windows ARM64 上，插件安装的是 git 检出而不是压缩包，见 [arm64.md](arm64.md)。OpenHarmony 构建版本同样是 git 检出，见 [ohos.md](ohos.md)。未发布：git 按发布索引或 gitcode.com 给出的提交号校验它们（0.2.6 及更早的版本对源码安装什么都不校验）。
 - 安装一个已经存在的名字，会打印 `flutter@3.47.4 is already installed`，不会下载任何东西。
 - 安装官方版本不会访问 gitcode.com。列出版本才会：`vfox search` 和 `vfox install` 的 `latest` 会去问它有哪些 OpenHarmony 版本，最多两次，问不到时会提示，见 [troubleshooting.md](troubleshooting.md#gitcodecom-被限流)。
 
@@ -78,17 +78,19 @@ vfox uninstall flutter@3.47.4-x64
 
 ## 使用
 
-`vfox use` 只认已安装的名字，原样匹配，不会补全，也不会搜索：
+`vfox use` 接受已安装的名字，或者它的开头部分：
 
 | 你执行 | 结果 |
 | --- | --- |
 | `vfox use flutter@3.47.4` | 选中 `3.47.4` |
 | `vfox use flutter@3.47.4-x64` | 选中 `3.47.4-x64` |
-| `vfox use flutter@3.47` | `flutter@3.47 is not installed` |
+| `vfox use flutter@3.47` | 选中一个以 `3.47.` 开头的已安装名字，见下文 |
 | `vfox use flutter@stable` | `flutter@stable is not installed`，见 [channels.md](channels.md) |
-| `vfox use flutter@latest` | `vfox list flutter` 的第一项，那个列表由 vfox 自己排序，所以装了 beta 的话它就是 beta |
+| `vfox use flutter@latest` | 选中 `vfox search flutter` 列出的第一个名字，比如 `3.47.7-x64`；没装它就以 `flutter@3.47.7-x64 is not installed` 失败 |
 
-用 `vfox use` 的参数选择作用域：`--global`、`--project` 或 `--session`。不带参数时，Linux 和 macOS 上是会话作用域，Windows 上是全局作用域。选择会写在这些地方：
+vfox 从 0.4.2 起会补全名字，更老的版本只接受完整的名字。名字的开头部分以点号为界，所以 `flutter@3.47.4` 不会选中已安装的 `3.47.4-x64`。有几个名字符合时，vfox 按它自己的顺序取第一个：它比较点号之间的数字，`4-x64` 这样的段按 0 算。装了 `3.47.1` 和 `3.47.4-x64` 时，`flutter@3.47` 选中 `3.47.1`；装了 `3.47.0` 和 `3.47.0-0.4.pre` 时，选中的是预发布版本。在意选到哪个时，就写完整的名字。未发布：0.2.6 及更早的版本只接受完整的名字，`vfox use flutter@3.47` 以 `flutter@3.47 is not installed` 失败。
+
+用 `vfox use` 的参数选择作用域：`--global`、`--project` 或 `--session`。不带参数时是会话作用域。它需要 vfox 的 Shell hook：没有 hook 时，Windows 上的 vfox 会改用全局作用域并给出提示，Linux 和 macOS 上则以 `vfox requires hook support` 失败。选择会写在这些地方：
 
 | 作用域 | 写入位置 | `flutter` 来自 |
 | --- | --- | --- |
@@ -134,7 +136,7 @@ Available versions:
 列表按下面的顺序排：
 
 1. 官方版本排在 OpenHarmony 构建版本之前。
-2. 本机架构排在其他架构之前。没有架构元数据的版本算作本机架构。
+2. 本机架构排在其他架构之前。没有架构元数据的版本在 x64 上算作本机架构；未发布：在 ARM64 上也算作 x64。
 3. stable 渠道的版本排在 beta 和 dev 渠道的预发布版本之前。
 4. 按版本号里的数字，新的在前。`3.47.0` 排在 `3.47.0-0.4.pre` 之前。
 5. 同一个版本的两个构建，本机架构在前；同一个版本在两个渠道里时，beta 在 dev 之前。
@@ -150,4 +152,4 @@ Using latest version: 3.47.7-x64
 
 有些版本会出现不止一次。它们在 Flutter 的索引里就不止一条：有的是从一个渠道晋升到另一个渠道，每个渠道各有一个压缩包（`2.13.0-0.1.pre` 在 beta 和 dev 里都有），这几行装出来的名字相同。有的是版本重新发布过，同一个压缩包对应两个校验和，插件只列其中最新的那条，也就是校验和与文件相符的那条（Flutter 重新发布过的有 `3.13.3`、`3.9.0-0.1.pre` 和 `3.17.0-0.0.pre` 这三个），见 [troubleshooting.md](troubleshooting.md#checksum-error)。
 
-列表有多长取决于机器。2026-10-21 的数量：Linux x64 是 455 个名字（430 个官方版本和 25 个 OpenHarmony 构建版本），macOS 是 717 个（692 个和 25 个，两种架构都在），Windows x64 是 453 个，Linux ARM64 和 Windows ARM64 分别是 743 个和 490 个，它们多出来的 288 个和 37 个是源码安装。列表比这短得多，说明插件有一部分数据来源没读到，见 [troubleshooting.md](troubleshooting.md#网络)。
+列表有多长取决于机器。用未发布的插件，2026-12-01 时 Linux x64 上有 482 行（452 个官方版本和 30 个 OpenHarmony 构建版本），macOS 是 753 行（723 和 30，两种架构都在），Windows x64 是 480 行，Linux ARM64 和 Windows ARM64 分别是 821 行和 526 行，它们多出来的 339 个和 46 个是源码安装。列表比这短得多，说明插件有一部分数据来源没读到，见 [troubleshooting.md](troubleshooting.md#网络)。

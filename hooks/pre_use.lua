@@ -13,6 +13,7 @@
 -- limitations under the License.
 
 local manifest = require("manifest")
+local shell = require("shell")
 
 require("util")
 
@@ -59,22 +60,100 @@ To upgrade to a newer version, use vfox directly:
     )
 end
 
+-- The numbers between the dots of an installed name, as vfox compares names when it completes
+-- one: a part that is not a number counts as 0.
+local function numbers(name)
+    local result = {}
+    for part in (name .. "."):gmatch("([^.]*)%.") do
+        table.insert(result, part:match("^%d+$") and tonumber(part) or 0)
+    end
+    return result
+end
+
+-- Whether vfox takes `a` before `b`: the higher number first, and of two names with the same
+-- numbers, such as 3.47.4-x64 and 3.47.6-x64, the one that sorts last.
+local function comesFirst(a, b)
+    local x, y = numbers(a), numbers(b)
+    for i = 1, math.max(#x, #y) do
+        local m, n = x[i] or 0, y[i] or 0
+        if m ~= n then
+            return m > n
+        end
+    end
+    return a > b
+end
+
+-- The name vfox takes for `requested`: an installed name that is equal to it, or else, where
+-- vfox completes names, one that starts with it and a dot. Nil when there is none.
+local function resolve(installed, requested, completes)
+    if installed[requested] ~= nil then
+        return requested
+    end
+    if not completes then
+        return nil
+    end
+    local prefix, best = requested .. ".", nil
+    for name in pairs(installed) do
+        if name:sub(1, #prefix) == prefix and (best == nil or comesFirst(name, best)) then
+            best = name
+        end
+    end
+    return best
+end
+
+-- The installed versions by name, as vfox 1.0.4 and later list them. vfox 1.0.0 to 1.0.3 list
+-- a single version, under the plugin's name: the others are the `v-<name>` directories next to
+-- its own.
+local function byName(installed)
+    local one = installed[PLUGIN.name]
+    if one == nil or one.path == nil then
+        return installed
+    end
+    local result = {}
+    local parent = one.path:match("^(.*)[/\\]v%-[^/\\]*$")
+    if parent ~= nil then
+        local separator = RUNTIME.osType == "windows" and "\\" or "/"
+        for _, entry in ipairs(shell.list(parent)) do
+            local name = entry:match("^v%-(.+)$")
+            if name ~= nil then
+                result[name] = { path = parent .. separator .. entry }
+            end
+        end
+    end
+    return result
+end
+
+-- The name and the entry of the installed version that `vfox use` of `requested` selects.
+local function installedSdk(installed, requested, completes)
+    local versions = byName(installed)
+    local name = resolve(versions, requested, completes)
+    if name ~= nil then
+        return name, versions[name]
+    end
+    return nil
+end
+
+-- Returns nothing, which leaves the name to vfox: it then also takes a prefix of an installed
+-- name, such as `3.47`. Where vfox cannot complete names, returns the name as it is.
 function PLUGIN:PreUse(ctx)
+    local runtimeVersion = ctx and ctx.runtimeVersion
     -- vfox 1.1.0 records the Fingerprint fact in the version's receipt and
     -- reports drift itself (`sdk.drift` after `vfox use` and in `vfox doctor`,
     -- fixed with `vfox install --reinstall`). Printing the plugin's own
     -- warning as well would report the same problem twice, so the check below
     -- only runs on older vfox which never loads `hooks/fingerprint.lua`.
-    if supportsFingerprint(ctx and ctx.runtimeVersion) then
+    if supportsFingerprint(runtimeVersion) then
+        return
+    end
+    local completes = completesNames(runtimeVersion)
+    local version, sdk = installedSdk(ctx.installedSdks or {}, ctx.version, completes)
+    if sdk ~= nil and sdk.path ~= nil and sdk.path ~= "" then
+        local drifted, reason = manifest.checkDrift(sdk.path)
+        if drifted then
+            printDriftWarning(sdk.path, version, manifest.read(sdk.path), manifest.currentHead(sdk.path), reason)
+        end
+    end
+    if not completes then
         return { version = ctx.version }
     end
-    local sdk = ctx.installedSdks and ctx.installedSdks[ctx.version]
-    if sdk == nil or sdk.path == nil or sdk.path == "" then
-        return { version = ctx.version }
-    end
-    local drifted, reason = manifest.checkDrift(sdk.path)
-    if drifted then
-        printDriftWarning(sdk.path, ctx.version, manifest.read(sdk.path), manifest.currentHead(sdk.path), reason)
-    end
-    return { version = ctx.version }
 end

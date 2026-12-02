@@ -58,8 +58,9 @@ func setupVfox(ctx context.Context, t *testing.T, ctr tc.Container, vfoxVersion 
 			"git clone --depth 1 https://github.com/version-fox/vfox %q/src && (cd %q/src && CGO_ENABLED=0 go build -trimpath -o /usr/local/bin/vfox .)",
 			work, work))
 	} else {
+		// pipefail: a download that fails would else pass as a script that did nothing.
 		execOK(ctx, t, ctr,
-			"curl --fail --silent --show-error --location https://raw.githubusercontent.com/version-fox/vfox/main/install.sh | bash")
+			"set -o pipefail; curl --fail --silent --show-error --location https://raw.githubusercontent.com/version-fox/vfox/main/install.sh | bash")
 	}
 	execOK(ctx, t, ctr, fmt.Sprintf(
 		"(cd /e2e && zip -qr %q/flutter.zip metadata.lua hooks lib) && vfox add flutter --source %q/flutter.zip",
@@ -102,4 +103,36 @@ func checkBogusGithubMirrorRejected(ctx context.Context, t *testing.T, ctr tc.Co
 		t.Fatalf("bogus GitHub mirror install unexpectedly succeeded\n--- output ---\n%s", out)
 	}
 	require.Contains(t, out, "invalid.example.invalid", "bogus GitHub mirror error")
+}
+
+// sdksMount is a file system of its own in each container.
+const sdksMount = "/vfox-sdks"
+
+// moveSdks sets vfox's storage.sdkPath to another file system than its home: a git checkout
+// has to be made there, since vfox cannot move one across file systems (vfox#878).
+func moveSdks(ctx context.Context, t *testing.T, ctr tc.Container) {
+	t.Helper()
+	execOK(ctx, t, ctr, "vfox config storage.sdkPath "+sdksMount)
+}
+
+// checkMirrorWithoutCommitRejected proves that a source install takes the release's commit
+// from the mirror and nothing else, and that vfox keeps nothing of the install that fails.
+func checkMirrorWithoutCommitRejected(ctx context.Context, t *testing.T, ctr tc.Container, flavor, version string) {
+	t.Helper()
+	if flavor != "official" {
+		return
+	}
+	if machine := strings.TrimSpace(execOK(ctx, t, ctr, "uname --machine")); machine != "aarch64" {
+		return
+	}
+	// A mirror that answers, and has no commit at all.
+	execOK(ctx, t, ctr, `git init --quiet --bare "/tmp/mirror/https:/github.com/flutter/flutter.git"`)
+	code, out := execRun(ctx, t, ctr,
+		fmt.Sprintf("vfox install flutter@%s", version),
+		"VFOX_FLUTTER_GITHUB_MIRROR=file:///tmp/mirror/")
+	if code == 0 {
+		t.Fatalf("an install from a mirror without the commit unexpectedly succeeded\n--- output ---\n%s", out)
+	}
+	require.Contains(t, out, "failed to fetch ", "mirror without the commit")
+	execOK(ctx, t, ctr, fmt.Sprintf("test ! -e %s/flutter/v-%s/flutter-%s", sdksMount, version, version))
 }

@@ -12,15 +12,29 @@
 -- See the License for the specific language governing permissions and
 -- limitations under the License.
 
-local http = require("http")
-local json = require("json")
+local gitinstall = require("gitinstall")
 local manifest = require("manifest")
 local ohos = require("ohos")
 local source = require("source")
 
 require("util")
 
+-- The entries of `channel` first: a release can be in two channels at once, such as stable and
+-- beta, with an entry in each, and a request for one of them is for its own.
+local function inChannelFirst(entries, channel)
+    local first, rest = {}, {}
+    for _, info in ipairs(entries) do
+        table.insert(info.note == channel and first or rest, info)
+    end
+    for _, info in ipairs(rest) do
+        table.insert(first, info)
+    end
+    return first
+end
+
 function PLUGIN:PreInstall(ctx)
+    -- An install of an archive plans no checkout, and must not take one an earlier call planned.
+    gitinstall.take()
     local arg, requestedArch = splitVersionAndArch(ctx.version)
     if ohos.isOhosVersion(arg) then
         return ohos.checkout(arg, requestedArch)
@@ -31,23 +45,18 @@ function PLUGIN:PreInstall(ctx)
     -- releases_<os>.json still publishes current_release.dev, but Flutter
     -- retired the dev channel and it stays at 2.13.0-0.1.pre.
     if arg == "beta" or arg == "stable" then
-        local resp, err = http.get({
-            url = getReleasesUrl(platform.osType),
-        })
-        if err ~= nil or resp.status_code ~= 200 then
-            error("get version failed: " .. tostring(err) .. " (status " .. tostring(resp and resp.status_code) .. ")")
-        end
-        local body = json.decode(resp.body)
-        channelKey = body.current_release[arg]
+        channelKey = getReleaseIndex(platform.osType).current_release[arg]
         if channelKey == nil then
             return nil
         end
     end
 
     local function package(info, version)
-        local versionName = requestedArch and info.version or version
+        -- The name as it was asked for: x64 machines list a release that the index names no
+        -- architecture for without one, and still install it as `-x64` when asked for that.
+        local versionName = requestedArch and (version .. "-" .. requestedArch) or version
         if info.source then
-            return source.checkout(version, versionName)
+            return source.checkout(version, versionName, info.note, info.key)
         end
         return {
             version = versionName,
@@ -56,41 +65,70 @@ function PLUGIN:PreInstall(ctx)
         }
     end
 
-    local legacy
     -- Official releases only: gitcode.com has nothing to say about them, and rate-limits its API.
-    for _, info in ipairs(self:Available({ officialOnly = true })) do
+    local entries = self:releases({ officialOnly = true })
+    if channelKey ~= nil then
+        entries = inChannelFirst(entries, arg)
+    end
+    local x64Only
+    for _, info in ipairs(entries) do
         local version, arch = splitVersionAndArch(info.version)
         local matches = channelKey and info.key == channelKey or (channelKey == nil and version == arg)
         if matches then
-            if arch == targetArch then
+            -- A name without an architecture, on x64 machines only, is an x64 build.
+            if (arch or "x64") == targetArch then
                 return package(info, version)
-            elseif arch == nil and requestedArch == nil then
-                -- Older releases have no architecture metadata. Preserve their
-                -- existing behavior only for requests without an architecture.
-                legacy = package(info, version)
+            end
+            if arch == "x64" then
+                x64Only = version
             end
         end
     end
-    return legacy
+    if x64Only ~= nil and requestedArch == nil then
+        error(
+            "flutter "
+                .. x64Only
+                .. " has an x64 build only, which needs emulation on "
+                .. targetArch
+                .. ": install flutter@"
+                .. x64Only
+                .. "-x64 for it"
+        )
+    end
+    return nil
+end
+
+local function hasFlutterTool(path)
+    for _, name in ipairs({ "flutter", "flutter.bat" }) do
+        local file = io.open(path .. "/bin/" .. name, "r")
+        if file ~= nil then
+            file:close()
+            return true
+        end
+    end
+    return false
 end
 
 function PLUGIN:PostInstall(ctx)
+    local checkout = gitinstall.take()
     local sdk = ctx.sdkInfo and ctx.sdkInfo[PLUGIN.name]
-    if sdk == nil then
-        return
-    end
-    if sdk.path ~= nil and sdk.path ~= "" then
-        -- vfox 1.1.0 records the Fingerprint fact in the version's receipt, so
-        -- the `.vfox-manifest` file is only written for older vfox which never
-        -- loads `hooks/fingerprint.lua` and still needs it for `PreUse`.
-        if not supportsFingerprint(ctx and ctx.runtimeVersion) then
-            pcall(manifest.write, sdk.path, sdk)
+    local path = sdk and sdk.path
+    if path == nil or path == "" then
+        if checkout ~= nil then
+            error("vfox gave PostInstall no directory to check flutter " .. checkout.tag .. " out in")
         end
-        pcall(manifest.touchPubspecLock, sdk.path)
-    end
-    if ohos.isOhosVersion(sdk.version) then
-        ohos.clean(sdk.version)
         return
     end
-    pcall(source.clean, sdk.version)
+    if checkout ~= nil then
+        gitinstall.make(checkout, path)
+    elseif not hasFlutterTool(path) then
+        error("vfox installed no files into " .. path)
+    end
+    -- vfox 1.1.0 records the Fingerprint fact in the version's receipt, so
+    -- the `.vfox-manifest` file is only written for older vfox which never
+    -- loads `hooks/fingerprint.lua` and still needs it for `PreUse`.
+    if not supportsFingerprint(ctx and ctx.runtimeVersion) then
+        pcall(manifest.write, path, sdk)
+    end
+    pcall(manifest.touchPubspecLock, path)
 end

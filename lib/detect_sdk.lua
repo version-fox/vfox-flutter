@@ -14,7 +14,7 @@
 
 -- Find Flutter SDKs that are already on this machine for `vfox link --detect`.
 -- A candidate is a directory whose `bin` holds `flutter` (or `flutter.bat`)
--- and whose root `version` file names the release. Google ships a full `.git`
+-- and which records its release, see `sdkVersion`. Google ships a full `.git`
 -- checkout in every release archive no matter who downloads it, so the same
 -- directories work no matter which manager put them there. Only fixed,
 -- well-known locations are scanned; anything elsewhere is for
@@ -23,6 +23,7 @@
 -- NOTE: this file is not called `detect.lua`: vfox searches `hooks/` before
 -- `lib/`, so `require("detect")` would load `hooks/detect.lua` instead and
 -- loop.
+local json = require("json")
 local shell = require("shell")
 
 local M = {}
@@ -63,9 +64,10 @@ local function readTrimmed(path)
     if f == nil then
         return nil
     end
-    local content = f:read("*a")
+    -- Reading a directory raises an error.
+    local ok, content = pcall(f.read, f, "*a")
     f:close()
-    return trim(content)
+    return ok and trim(content) or nil
 end
 
 -- Names vfox accepts for a linked version: the same rule as core's
@@ -85,57 +87,29 @@ local function isSdkDir(dir)
     return readable(p(bin, "flutter")) or readable(p(bin, "flutter.bat"))
 end
 
--- The release name from the SDK's own `version` file, or nil when it is
--- missing or not a name vfox could link under.
-local function sdkVersion(dir)
-    local v = readTrimmed(p(dir, "version"))
-    if v ~= nil and M.validName(v) then
+-- What the Flutter tool records for a checkout whose release it cannot tell, such as one
+-- without a release tag.
+local UNKNOWN_VERSION = "0.0.0-unknown"
+
+local function releaseName(v)
+    if v ~= UNKNOWN_VERSION and M.validName(v) then
         return v
     end
     return nil
 end
 
--- Immediate children of dir, sorted. Listing runs a process (`ls` on POSIX,
--- `dir` on Windows); Detect only runs for `vfox link --detect`, never on
--- `vfox use`, so that is fine here (unlike the Fingerprint hook, which must
--- stay under 50 ms and only reads files). A missing directory lists as
--- nothing, never as an error, and so does a path that `shell.quote` refuses.
-local function listNames(dir)
-    if type(dir) ~= "string" or dir == "" then
-        return {}
-    end
-    local quoted = shell.quote(dir)
-    if quoted == nil then
-        return {}
-    end
-    local cmd
-    if RUNTIME.osType == "windows" then
-        cmd = "dir /b /ad " .. quoted
-    else
-        cmd = "ls -1 " .. quoted
-    end
-    local ok, pipe = pcall(io.popen, cmd)
-    if not ok or pipe == nil then
-        return {}
-    end
-    local okRead, content = pcall(function()
-        return pipe:read("*a")
-    end)
-    pcall(function()
-        pipe:close()
-    end)
-    if not okRead or type(content) ~= "string" then
-        return {}
-    end
-    local names = {}
-    for line in (content .. "\n"):gmatch("(.-)\n") do
-        local name = trim(line)
-        if name ~= nil then
-            table.insert(names, name)
+-- The release of the SDK: as the Flutter tool records it in `bin/cache/flutter.version.json`,
+-- or else in the root `version` file, which newer releases do not write (the archive of 3.47.4
+-- has none, that of 3.29.0 has one). Nil when neither names a release vfox could link under.
+local function sdkVersion(dir)
+    local recorded = readTrimmed(p(dir, "bin", "cache", "flutter.version.json"))
+    if recorded ~= nil then
+        local ok, info = pcall(json.decode, recorded)
+        if ok and type(info) == "table" and releaseName(info.frameworkVersion) then
+            return info.frameworkVersion
         end
     end
-    table.sort(names)
-    return names
+    return releaseName(readTrimmed(p(dir, "version")))
 end
 
 local function homes()
@@ -177,8 +151,8 @@ end
 -- `single` entries are probed as SDKs themselves.
 local function roots()
     local list = {}
-    local function addMulti(path, sub, label)
-        table.insert(list, { multi = true, path = path, sub = sub, label = label })
+    local function addMulti(path, sub, label, realOnly)
+        table.insert(list, { multi = true, path = path, sub = sub, label = label, realOnly = realOnly })
     end
     local function addSingle(path, label)
         table.insert(list, { multi = false, path = path, label = label })
@@ -191,15 +165,25 @@ local function roots()
     end
     -- mise and asdf keep one directory per installed version.
     local mise = envDir("MISE_DATA_DIR")
+    if mise == nil and envDir("XDG_DATA_HOME") ~= nil then
+        mise = p(envDir("XDG_DATA_HOME"), "mise")
+    end
     if mise ~= nil then
-        addMulti(p(mise, "installs", "flutter"), nil, "mise")
+        addMulti(p(mise, "installs", "flutter"), nil, "mise", true)
     end
     local asdf = envDir("ASDF_DATA_DIR")
     if asdf ~= nil then
         addMulti(p(asdf, "installs", "flutter"), nil, "asdf")
     end
+    -- FVM's cache, where FVM_CACHE_PATH, or FVM_HOME of FVM 2, moves it.
+    for _, name in ipairs({ "FVM_CACHE_PATH", "FVM_HOME" }) do
+        local fvm = envDir(name)
+        if fvm ~= nil then
+            addMulti(p(fvm, "versions"), nil, "FVM")
+        end
+    end
     for _, h in ipairs(hs) do
-        addMulti(p(h, ".local", "share", "mise", "installs", "flutter"), nil, "mise")
+        addMulti(p(h, ".local", "share", "mise", "installs", "flutter"), nil, "mise", true)
         addMulti(p(h, ".asdf", "installs", "flutter"), nil, "asdf")
         addMulti(p(h, "fvm", "versions"), nil, "FVM")
     end
@@ -229,7 +213,7 @@ function M.find()
     local out, seen = {}, {}
     for _, root in ipairs(roots()) do
         if root.multi then
-            for _, name in ipairs(listNames(root.path)) do
+            for _, name in ipairs(shell.list(root.path, root.realOnly)) do
                 local cand = p(root.path, name)
                 if root.sub ~= nil then
                     cand = p(cand, root.sub)

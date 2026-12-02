@@ -37,11 +37,13 @@ cd tests/e2e
 go test -v -timeout 55m -run TestE2E ./linux
 ```
 
-迭代时，用同样的办法缩小范围：
+这个模式也匹配 `TestE2EZshBrew`，它在 zsh 里通过 Homebrew 安装 vfox，这些变量里只读 `FLUTTER_VERSION`。迭代时缩小组合范围，并用 `TestE2E$` 把那个测试排除掉：
 
 ```bash
-VFOX_VERSION=latest FLAVOR=official MIRROR=default E2E_MAX_JOBS=1 go test -v -timeout 55m -run TestE2E ./linux
+VFOX_VERSION=latest FLAVOR=official MIRROR=default E2E_MAX_JOBS=1 go test -v -timeout 55m -run 'TestE2E$' ./linux
 ```
+
+在 Linux 上，属于 git 检出的组合（OpenHarmony，以及 Linux ARM64 的源码安装）把 `storage.sdkPath` 设到一个 tmpfs，也就是单独的文件系统。在 ARM64 上，从缺少该版本提交的镜像安装必须失败且什么都不留下；用最新 vfox 的那个组合还会从源码安装能原生运行的最老版本并运行它。
 
 在原生主机上，同样的命令也能用，前提有两个：Docker Engine（rootful 或 rootless）和 Go 1.26.8，这正是 CI 准备的环境。使用 rootless Docker 的用户要把 Docker 客户端指向自己的 socket（`export DOCKER_HOST="unix://$XDG_RUNTIME_DIR/docker.sock"`）；开发容器的 socket 挂载已经替你处理了这种情况。ARM64 上只运行 `official` flavor：OpenHarmony 没有发布 `linux-arm64` 的 Dart SDK（见 [ohos.md](ohos.md#限制)），所以 `ohos` flavor 在那里无法引导。
 
@@ -56,6 +58,8 @@ CI 跳过这个运行器镜像（每次构建要花好几分钟），直接在�
 目标镜像（`tests/e2e/windows/Dockerfile`）是从便携的 zip 解包 PowerShell 7 和 MinGit，而不是运行它们的安装程序：Git for Windows 的安装程序是 x86 程序，arm64 容器只能在模拟下运行它。MinGit 是同一个 `git.exe`，只是没有 bash、Perl 和凭据管理器，而 vfox 和 Flutter 都不会调用它们。
 
 `main` 的几个组合共用一个 `vfox.exe`：镜像构建的同时，套件用自己的 Go 工具链从 vfox 的 main 分支构建它，并在容器启动之前把它复制进每个 `main` 容器。
+
+OpenHarmony 组合还会在一次安装里把 `gitcode.com` 指向它自己的容器，并要求这次安装等满 40 秒之后才放弃：那里命令的输入不是控制台，`timeout /t` 在那种情况下不会等待。
 
 `windows-11-arm` 运行器没有 Windows Hypervisor Platform 功能，所以 Hyper-V 隔离不可用；进程隔离只需要 Containers 功能。
 
@@ -116,9 +120,15 @@ winget install --id Microsoft.PowerShell --source winget --exact
 winget install --id Git.Git --source winget --exact
 # 按需配置 Git。
 winget install --id GoLang.Go --source winget --exact
+```
+
+3. 在新打开的、以管理员身份启动的 PowerShell 7 中执行（它能找到 Git 和 Go，并且可能要启动引擎）：
+
+```powershell
 git clone git@github.com:version-fox/vfox-flutter.git
 cd ./vfox-flutter/
 pwsh -NoProfile -File .\tests\e2e\windows\install-docker-arm64.ps1
+$env:Path = "C:\vfox-docker\bin;$env:Path"
 New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\.docker\cli-plugins" | Out-Null
 
 curl.exe -fsSL `
@@ -128,7 +138,7 @@ curl.exe -fsSL `
 docker compose -f tests/e2e/windows/compose.arm64.yaml run --rm --build e2e
 ```
 
-在 arm64 上，构建引擎用的也是 Go，所以 `install-docker-arm64.ps1` 要在运行套件之前先运行；之后 compose 的运行器镜像会带着它自己固定版本的 Go 来跑测试，主机上的 Go 不会再用到。这个脚本把引擎的二进制放在 `C:\vfox-docker\bin`，之后的运行只要它们与脚本固定的版本一致就会复用（CI 缓存的就是这个目录）；`-DataRoot` 可以把引擎的镜像和容器从默认的 `C:\vfox-docker\data` 挪到别处。要缩小运行范围，在 compose 命令前面加上 `$env:VFOX_VERSION = 'latest'; $env:FLAVOR = 'official'`，和其他平台一样。
+在 arm64 上，构建引擎用的也是 Go，所以 `install-docker-arm64.ps1` 要在运行套件之前先运行；之后 compose 的运行器镜像会带着它自己固定版本的 Go 来跑测试，主机上的 Go 不会再用到。这个脚本把引擎的二进制放在 `C:\vfox-docker\bin`，之后的运行只要它们与脚本固定的版本一致就会复用（CI 缓存的就是这个目录）；`-DataRoot` 可以把引擎的镜像和容器从默认的 `C:\vfox-docker\data` 挪到别处。脚本只把那个目录加进它自己进程的 `PATH`，所以上面的命令要把它加进当前 Shell 的 `PATH`。它启动的引擎是一个进程，不是服务：机器重启后，再运行一次脚本。要缩小运行范围，在 compose 命令前面加上 `$env:VFOX_VERSION = 'latest'; $env:FLAVOR = 'official'`，和其他平台一样。
 
 ## 本地检查
 

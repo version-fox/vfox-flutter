@@ -64,13 +64,24 @@ The plugin recognizes a release by `-ohos-` or `+ohos-` in the name of its tag.
 
 1. The plugin asks `https://gitcode.com/api/v5/repos/CPF-Flutter/flutter_flutter/releases`
    for the releases, up to five times, and finds the release by the name of its tag. Its
-   `target_commitish` is the commit to install.
-2. It runs `git init` in `.vfox/tmp/<name>` under `$VFOX_HOME`, or under your home
-   directory when `VFOX_HOME` is not set (`~/.vfox/tmp/3.41.10-ohos-1.0.0`), then
+   `target_commitish` is the commit to install. Unreleased: it reads the list a page of 100 at
+   a time (release 0.2.6 reads the first page only, the oldest 100 releases), and when
+   `target_commitish` is not a commit hash it fetches the release's tag.
+2. Unreleased: it asks the repository for its refs (`git ls-remote`), so that an install that
+   cannot reach it stops before vfox changes anything. vfox makes the install directory, and
+   the plugin runs `git init` in it, then
    `git fetch --depth 1 https://gitcode.com/CPF-Flutter/flutter_flutter.git <commit>`, up to
-   three times, and `git checkout FETCH_HEAD`.
-3. It checks that `bin/internal/engine.version` exists, and hands the directory to vfox,
-   which moves it to the install location.
+   three times, from `VFOX_FLUTTER_OHOS_REPOSITORY` instead where that is set, see
+   [mirror.md](mirror.md#openharmony-repository). git checks the code against the commit.
+3. It checks the commit out, tags it with the release's name, which is where
+   `flutter --version` reads the version from, and checks that `bin/internal/engine.version`
+   exists. Where a step fails, vfox removes the directory.
+
+Release 0.2.6 and older check the commit out in `.vfox/tmp/<name>` below your home or
+`$VFOX_HOME`, make no tag, so Flutter reports `0.0.0-unknown` (see
+[troubleshooting.md](troubleshooting.md#flutter---version-says-000-unknown)), and leave vfox to
+move the directory into place, which fails where `storage.sdkPath` is on another file system
+([vfox#878](https://github.com/version-fox/vfox/issues/878)).
 
 The result is a shallow clone of one commit, 224 MB for 3.41.10-ohos-1.0.0, and the install
 took 19 seconds on a fast connection. An install waits for gitcode.com: when its API answers
@@ -96,11 +107,14 @@ gitcode.com at all.
   The ARM64 e2e runs the official flavor only.
 - **The first `flutter` command is slow.** It builds the tool and downloads the Dart SDK
   from Huawei's OBS, so it needs a network connection.
-- **No checksum is verified.** Git history is the integrity check, and this is a
-  third-party fork, so review its source before trusting it.
-- **Mirrors don't apply.** `FLUTTER_STORAGE_BASE_URL` and `VFOX_FLUTTER_GITHUB_MIRROR` (see [mirror.md](mirror.md)) only affect
-  official SDK downloads; OpenHarmony builds are cloned from gitcode, so both variables
-  are ignored.
+- **The commit is what is checked.** git checks the code against the commit that gitcode.com
+  names for the release, and nothing else vouches for it. This is a third-party fork, so
+  review its source before trusting it.
+- **The mirrors of the official SDK don't apply.** `FLUTTER_STORAGE_BASE_URL` and
+  `VFOX_FLUTTER_GITHUB_MIRROR` (see [mirror.md](mirror.md)) only affect official SDK
+  downloads. OpenHarmony builds are cloned from gitcode, so both variables are ignored.
+  Unreleased: [`VFOX_FLUTTER_OHOS_REPOSITORY`](mirror.md#openharmony-repository) names
+  another repository for the code. The release list comes from gitcode.com all the same.
 - **Stalled clones are retried.** A fetch from gitcode that stalls (under 1 KB/s for a
   minute) is abandoned and retried, up to three attempts; `GIT_HTTP_LOW_SPEED_LIMIT` /
   `GIT_HTTP_LOW_SPEED_TIME` change the threshold.

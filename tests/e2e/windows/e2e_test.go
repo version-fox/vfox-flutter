@@ -181,14 +181,15 @@ func runOne(t *testing.T, ctx context.Context, image, platform string, c common.
 	// NB: no provider.Close here: the container below terminates through
 	// this very provider in t.Cleanup.
 	ctr, err := provider.RunContainer(ctx, req)
-	if err != nil {
-		t.Fatalf("[%s] start container: %v", prefix, err)
-	}
+	// Registered before the check: a container that failed to start exists too.
 	// The idle pwsh loop ignores the stop signal, so a graceful stop only
 	// waits out its timeout: kill right away instead.
 	common.Cleanup(t, func() {
-		_ = ctr.Terminate(context.Background(), tc.StopTimeout(0))
+		_ = tc.TerminateContainer(ctr, tc.StopTimeout(0))
 	})
+	if err != nil {
+		t.Fatalf("[%s] start container: %v", prefix, err)
+	}
 
 	// One overall budget per combo; the CI job timeout stays the outer bound.
 	ctx, cancel := context.WithTimeout(ctx, 45*time.Minute)
@@ -206,6 +207,7 @@ func runOne(t *testing.T, ctx context.Context, image, platform string, c common.
 	verifyDetect(ctx, t, ctr, box)
 	checkBogusMirrorRejected(ctx, t, ctr, box, flavor, version)
 	checkBogusGithubMirrorRejected(ctx, t, ctr, box, flavor, version)
+	checkRetriesWait(ctx, t, ctr, box, flavor, version)
 
 	activation := fetchActivation(ctx, t, ctr, box)
 	installFlutterVersion(ctx, t, ctr, box, version)
@@ -213,5 +215,5 @@ func runOne(t *testing.T, ctx context.Context, image, platform string, c common.
 	sdk := sdkDir(ctx, t, ctr, box, activation)
 	verifySdkLayout(ctx, t, ctr, box, flavor, sdk)
 	verifyManifestDrift(ctx, t, ctr, box, activation, version, sdk)
-	verifyToolchain(ctx, t, ctr, box, activation, sdk)
+	verifyToolchain(ctx, t, ctr, box, activation, version, sdk)
 }

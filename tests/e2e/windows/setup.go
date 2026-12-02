@@ -19,6 +19,7 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 	tc "github.com/testcontainers/testcontainers-go"
@@ -220,6 +221,34 @@ func checkBogusMirrorRejected(ctx context.Context, t *testing.T, ctr tc.Containe
 		t.Fatalf("bogus mirror install unexpectedly succeeded\n--- output ---\n%s", out)
 	}
 	require.Contains(t, out, "invalid.example.invalid", "bogus mirror error")
+}
+
+// checkRetriesWait points gitcode.com at the container itself and expects an
+// OpenHarmony install to give up only after the four waits of ten seconds
+// between its five reads of the release list. The input of an exec is not a
+// console, where `timeout /t` does not wait.
+func checkRetriesWait(ctx context.Context, t *testing.T, ctr tc.Container, box slotBox, flavor, version string) {
+	t.Helper()
+	if flavor != "ohos" {
+		return
+	}
+	hosts := pwshQuote(`C:\Windows\System32\drivers\etc\hosts`)
+	saved := pwshQuote(box.tmp + `\hosts`)
+	execOK(ctx, t, ctr, fmt.Sprintf(
+		"Copy-Item -Path %s -Destination %s; "+
+			"Add-Content -Path %s -Value '', '127.0.0.1 gitcode.com', '::1 gitcode.com'",
+		hosts, saved, hosts), box.vars...)
+	start := time.Now()
+	code, out := execRun(ctx, t, ctr, fmt.Sprintf("vfox install %s", pwshQuote("flutter@"+version)), box.vars...)
+	elapsed := time.Since(start)
+	execOK(ctx, t, ctr, fmt.Sprintf("Copy-Item -Path %s -Destination %s", saved, hosts), box.vars...)
+	if code == 0 {
+		t.Fatalf("install without gitcode.com unexpectedly succeeded\n--- output ---\n%s", out)
+	}
+	require.Contains(t, out, "OpenHarmony releases are unavailable", "install without gitcode.com")
+	require.GreaterOrEqual(t, elapsed, 40*time.Second,
+		"the reads of the release list did not wait for each other\n--- output ---\n%s", out)
+	t.Logf("PASS an install without gitcode.com gave up after %s", elapsed.Round(time.Second))
 }
 
 // checkBogusGithubMirrorRejected proves the plugin honours

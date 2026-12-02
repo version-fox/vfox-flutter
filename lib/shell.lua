@@ -19,6 +19,30 @@ local M = {}
 -- some punctuation. A forward slash is not part of it, because `dir` reads it as a switch.
 local PLAIN = "^[%w\128-\255\\:._~+'%-]+$"
 
+-- A URL of these characters means the same to both shells without quotes. `%` is part of it
+-- for the percent-encoding of URLs, which cmd.exe leaves as it is when no variable has that name.
+local PLAIN_URL = "^[%w:/%%._~@+%-]+$"
+
+-- An address that git fetches from, as one word of a command line: a plain URL stays bare, so
+-- that it also reaches vfox 1.0.12 and older on Windows, which cannot pass quotes on, and
+-- anything else is quoted as a path is. Nil where it cannot be one word.
+---@param address string
+---@return string?
+function M.address(address)
+    if address:find(PLAIN_URL) then
+        return address
+    end
+    return M.quote(address)
+end
+
+-- `address` as output may show it: without the user name and the password of a URL, and
+-- without its query, which is where tokens go.
+---@param address string
+---@return string
+function M.redact(address)
+    return (address:gsub("://[^/]*@", "://***@"):gsub("%?.*$", "?***"))
+end
+
 -- `path` as one word of a command line, or nil where it cannot be one.
 --
 -- On Windows the shell is cmd.exe. A path that is not PLAIN goes in double quotes, so that a
@@ -44,6 +68,55 @@ function M.quote(path)
         return path
     end
     return '"' .. path .. '"'
+end
+
+-- The names in the directory `dir`, sorted. Listing runs a process (`ls` or `find` on POSIX,
+-- `dir` on Windows, where only directories are listed). A directory that is not there lists as
+-- nothing, never as an error, and so does a path that `quote` refuses. With `realOnly`, only
+-- directories are listed, and links to them are left out.
+---@param dir string
+---@param realOnly boolean?
+---@return string[]
+function M.list(dir, realOnly)
+    if type(dir) ~= "string" or dir == "" then
+        return {}
+    end
+    local quoted = M.quote(dir)
+    if quoted == nil then
+        return {}
+    end
+    local cmd
+    if RUNTIME.osType == "windows" then
+        cmd = (realOnly and "dir /b /ad-l " or "dir /b /ad ") .. quoted
+    elseif realOnly then
+        -- -H: `dir` itself can be a link, to another disk for example.
+        cmd = "find -H " .. quoted .. " -maxdepth 1 -mindepth 1 -type d"
+    else
+        cmd = "ls -1 " .. quoted
+    end
+    local ok, pipe = pcall(io.popen, cmd)
+    if not ok or pipe == nil then
+        return {}
+    end
+    local okRead, content = pcall(function()
+        return pipe:read("*a")
+    end)
+    pcall(function()
+        pipe:close()
+    end)
+    if not okRead or type(content) ~= "string" then
+        return {}
+    end
+    local names = {}
+    for line in (content .. "\n"):gmatch("(.-)\n") do
+        line = line:match("^%s*(.-)%s*$")
+        if line ~= "" then
+            -- `find` prints paths: the name is the last part.
+            table.insert(names, line:match("[^/\\]*$"))
+        end
+    end
+    table.sort(names)
+    return names
 end
 
 return M

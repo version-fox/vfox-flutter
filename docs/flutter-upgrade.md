@@ -7,8 +7,8 @@ checkout, so `flutter upgrade` (and its siblings `flutter downgrade`,
 `flutter channel`, and any `git checkout` / `git pull` run inside the SDK
 directory) can move the SDK's HEAD to a newer commit in place. vfox manages
 SDK versions by directory and does not track in-place mutations, so the next
-`vfox use flutter@3.47.0` will silently hand you whatever the SDK has drifted
-to, not 3.47.0.
+`vfox use flutter@3.47.0` hands you whatever the SDK has drifted to, not
+3.47.0, with no more than a [warning](#the-warning).
 
 Do not run `flutter upgrade` inside a vfox-managed Flutter SDK. Change
 versions through vfox:
@@ -44,9 +44,13 @@ vfox use --global flutter@3.47.4
 
 `--detect` looks in the usual places (Homebrew's Caskroom, the install
 directories of mise and asdf, FVM's versions, a few manual-install locations)
-and links what it finds. What is already installed or linked is skipped,
-with the reason. Anything elsewhere is for the manual form, with the
-directory that holds `bin`:
+and links what it finds, under the name of the release each SDK records. What
+is already installed or linked is skipped, with the reason. Unreleased: it
+also looks where `XDG_DATA_HOME` (mise), `FVM_CACHE_PATH` and `FVM_HOME` move
+those directories, takes only the versions mise installed and not links such
+as `latest`, and finds SDKs of Flutter 3.38.0 and newer, which have no root
+`version` file for release 0.2.6 to read. Anything elsewhere is for the manual
+form, with the directory that holds `bin`:
 
 ```bash
 vfox link flutter@brew-3.47.4 <path-to-the-flutter-sdk>
@@ -123,10 +127,11 @@ fact (one installed where there was no `.git` to read), a version installed
 before vfox kept receipts (see `vfox doctor --adopt` below), and a version
 vfox does not know are all silent.
 
-Versions installed by a plugin older than this one may still carry a
-`.vfox-manifest` file in the SDK root (`flutter-3.47.0/.vfox-manifest`). The
-current plugin neither writes nor reads it; it is ignored and can be deleted.
-It shows as untracked in the SDK's `git status` while it is there.
+With vfox older than 1.1.0 the plugin writes a `.vfox-manifest` file in the
+SDK root (`flutter-3.47.0/.vfox-manifest`), and its own warning compares the
+SDK with it. vfox 1.1.0 and later need no such file and the plugin does not
+read it then: one left from an older plugin or vfox can be deleted. It shows as
+untracked in the SDK's `git status` while it is there.
 
 A version installed before vfox kept receipts has no receipt to compare with.
 `vfox doctor` says so (`sdk.no-receipt`), and takes the current state as the

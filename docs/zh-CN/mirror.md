@@ -38,7 +38,7 @@ curl --fail --silent --show-error --location --output /dev/null \
 | --- | --- | --- |
 | 压缩包：Linux x64、macOS、Windows x64，以及各处的 `-x64` | `FLUTTER_STORAGE_BASE_URL` | `FLUTTER_STORAGE_BASE_URL` |
 | 源码：Linux ARM64 和 Windows ARM64 | `FLUTTER_STORAGE_BASE_URL` | GitHub，用 `VFOX_FLUTTER_GITHUB_MIRROR` |
-| OpenHarmony | gitcode.com，没有镜像 | gitcode.com，没有镜像 |
+| OpenHarmony | gitcode.com，没有镜像 | gitcode.com，或 `VFOX_FLUTTER_OHOS_REPOSITORY`（未发布） |
 
 安装 OpenHarmony 构建版本完全不读发布索引，但 `vfox search flutter` 会读，因为它要把官方版本和它们一起列出来。`PUB_HOSTED_URL` 是 `flutter pub get` 拉取包的地址，插件不读它。如果你用 CFUG 的镜像，Flutter 的[中国用户指南](https://docs.flutter.cn/community/china)里，除了 `FLUTTER_STORAGE_BASE_URL`，还把它设成了 `https://pub.flutter-io.cn`。
 
@@ -55,11 +55,11 @@ export FLUTTER_STORAGE_BASE_URL=https://storage.flutter-io.cn
 2. 要让环境变量一直生效，可以这样做：
 
 ```bash
-sudo tee /etc/profile.d/myenvvars.sh <<EOF
+sudo tee /etc/profile.d/flutter-storage.sh <<EOF
 export FLUTTER_STORAGE_BASE_URL="https://storage.flutter-io.cn"
 EOF
 
-source /etc/profile.d/myenvvars.sh
+source /etc/profile.d/flutter-storage.sh
 ```
 
 `/etc/profile.d` 里的文件由登录 Shell 读取，所以其他终端要重新登录之后才会生效。
@@ -111,11 +111,11 @@ export VFOX_FLUTTER_GITHUB_MIRROR=https://gh-proxy.org/
 2. 要让环境变量一直生效，可以这样做：
 
 ```bash
-sudo tee /etc/profile.d/myenvvars.sh <<EOF
+sudo tee /etc/profile.d/flutter-github-mirror.sh <<EOF
 export VFOX_FLUTTER_GITHUB_MIRROR="https://gh-proxy.org/"
 EOF
 
-source /etc/profile.d/myenvvars.sh
+source /etc/profile.d/flutter-github-mirror.sh
 ```
 
 在 PowerShell 7 中：
@@ -134,13 +134,35 @@ $env:VFOX_FLUTTER_GITHUB_MIRROR = "https://gh-proxy.org/"
 
 这个镜像只会改写以 `https://github.com/` 开头的 URL，所以上面的 `FLUTTER_STORAGE_BASE_URL` 不受影响。
 
-值末尾没有斜杠的话，插件会替你补上，安装时会打印它克隆用的地址：
+值末尾没有斜杠的话，插件会替你补上，安装时会打印它克隆用的地址（未发布：地址里的用户名、密码和查询参数替换成 `***`）：
 
 ```
 Using GitHub mirror https://gh-proxy.org/https://github.com/flutter/flutter.git
 ```
 
-只有对 `flutter/flutter` 的克隆会走它。这个镜像必须是 gh-proxy 这样的服务：前缀后面接完整的 GitHub 地址就能用。镜像不响应时，安装会在三次尝试之后以 `failed to fetch tag 3.47.4 from <地址>` 失败，见 [troubleshooting.md](troubleshooting.md#源码安装linux-arm64-和-windows-arm64)。
+只有对 `flutter/flutter` 的克隆会走它。这个镜像必须是 gh-proxy 这样的服务：前缀后面接完整的 GitHub 地址就能用。未发布：插件通过它拉取发布索引写明的提交，git 按这个提交号校验收到的内容，所以镜像换不进别的代码。镜像不响应时，三次尝试之后以 `cannot reach <地址>` 失败；镜像里没有这个提交时以 `failed to fetch <提交> from <地址>` 失败。0.2.6 拉取的是该版本的标签，失败时报 `failed to fetch tag 3.47.4 from <地址>`。见 [troubleshooting.md](troubleshooting.md#源码安装linux-arm64-和-windows-arm64)。
+
+## OpenHarmony 仓库
+
+未发布。安装 OpenHarmony 构建版本时，插件从 `https://gitcode.com/CPF-Flutter/flutter_flutter.git` 拉取该版本对应的提交。`VFOX_FLUTTER_OHOS_REPOSITORY` 指定另一个拉取来源，比如你自己维护的镜像，值是 `git fetch` 能接受的 URL 或绝对路径。相对路径会被拒绝，Windows 上带 `%`、双引号或控制字符的路径也一样。发布版本列表以及每个版本的提交号仍然来自 gitcode.com，所以[它的限流](troubleshooting.md#gitcodecom-被限流)照样生效。git 会按这个提交号校验收到的内容，所以另一个仓库只能给出该版本的代码，而且必须有这个提交。gitcode.com 没给出提交哈希的版本，不会从另一个仓库安装。
+
+2026-12-01 时 AtomGit 提供同一个仓库。在 Bash 中：
+
+```bash
+export VFOX_FLUTTER_OHOS_REPOSITORY=https://atomgit.com/CPF-Flutter/flutter_flutter.git
+```
+
+在 PowerShell 7 中：
+
+```powershell
+$env:VFOX_FLUTTER_OHOS_REPOSITORY = "https://atomgit.com/CPF-Flutter/flutter_flutter.git"
+```
+
+要让它一直生效，按上面其他变量的做法添加，在 Linux 上单独放一个文件。安装时会打印拉取用的地址，地址里的用户名、密码和查询参数替换成 `***`：
+
+```
+Using OpenHarmony repository https://atomgit.com/CPF-Flutter/flutter_flutter.git
+```
 
 ## 代理
 

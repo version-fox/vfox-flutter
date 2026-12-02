@@ -70,11 +70,19 @@ cd tests/e2e
 go test -v -timeout 55m -run TestE2E ./linux
 ```
 
-Scope it down while iterating the same way:
+That pattern also matches `TestE2EZshBrew`, which installs vfox through Homebrew in zsh
+and reads `FLUTTER_VERSION` of the variables only. Scope the combinations down while
+iterating, and leave that test out with `TestE2E$`:
 
 ```bash
-VFOX_VERSION=latest FLAVOR=official MIRROR=default E2E_MAX_JOBS=1 go test -v -timeout 55m -run TestE2E ./linux
+VFOX_VERSION=latest FLAVOR=official MIRROR=default E2E_MAX_JOBS=1 go test -v -timeout 55m -run 'TestE2E$' ./linux
 ```
+
+On Linux, the combinations whose installs are git checkouts (OpenHarmony, and the
+source installs of Linux ARM64) set `storage.sdkPath` to a tmpfs, a file system of its own.
+On ARM64 an install from a mirror without the release's commit has to fail and leave nothing,
+and the combination with the latest vfox also installs the oldest release that runs natively
+from source and runs it.
 
 On a native host the same command works with two prerequisites — Docker
 Engine (rootful or rootless) and Go 1.26.8 — which is exactly what CI
@@ -118,6 +126,11 @@ credential manager, none of which vfox or Flutter calls.
 The `main` combinations share one `vfox.exe`: the suite builds it from vfox's
 main branch with its own Go toolchain while the image builds, and copies it
 into each `main` container before the container starts.
+
+An OpenHarmony combination also points `gitcode.com` at its own container for
+one install, and expects that install to give up only after 40 seconds of
+waits: the input of a command there is not a console, where `timeout /t` does
+not wait.
 
 The `windows-11-arm` runner has no Windows Hypervisor Platform feature,
 so Hyper-V isolation is unavailable; process isolation needs only the Containers feature.
@@ -185,9 +198,16 @@ winget install --id Microsoft.PowerShell --source winget --exact
 winget install --id Git.Git --source winget --exact
 # Configure Git appropriately.
 winget install --id GoLang.Go --source winget --exact
+```
+
+3. Execute in a new PowerShell 7 with administrator privileges, which finds Git and Go and
+   may start the engine,
+
+```powershell
 git clone git@github.com:version-fox/vfox-flutter.git
 cd ./vfox-flutter/
 pwsh -NoProfile -File .\tests\e2e\windows\install-docker-arm64.ps1
+$env:Path = "C:\vfox-docker\bin;$env:Path"
 New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\.docker\cli-plugins" | Out-Null
 
 curl.exe -fsSL `
@@ -203,6 +223,9 @@ Go for the tests, and the host Go is not used again. The script keeps the
 engine binaries in `C:\vfox-docker\bin` and reuses them on later runs while
 they match its pinned version (CI caches that directory); `-DataRoot` moves
 the engine's images and containers off the default `C:\vfox-docker\data`.
+The script adds that directory to the `PATH` of its own process only, which is why
+the commands above add it to the shell's. The engine it starts is a process, not a
+service: after a restart of the machine, run the script again.
 Scope the run down with
 `$env:VFOX_VERSION = 'latest'; $env:FLAVOR = 'official'` in front of the
 compose command, as on the other platforms.

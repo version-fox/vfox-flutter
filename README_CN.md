@@ -4,7 +4,7 @@
 
 [vfox](https://vfox.dev/) 的 [Flutter](https://flutter.dev/) 插件。
 
-它从 Google 发布的压缩包安装 Flutter SDK（Linux x64、macOS 和 Windows x64），并用 Flutter 发布索引里的 SHA-256 校验和做校验。Linux ARM64 和 Windows ARM64 没有现成的压缩包，插件改为安装官方 `flutter/flutter` 仓库的 git 标签。它还会从 gitcode.com 安装 OpenHarmony 版本的 Flutter。
+它从 Google 发布的压缩包安装 Flutter SDK（Linux x64、macOS 和 Windows x64），并用 Flutter 发布索引里的 SHA-256 校验和做校验。Linux ARM64 和 Windows ARM64 没有现成的压缩包，插件改为从官方 `flutter/flutter` git 仓库安装这个版本。它还会从 gitcode.com 安装 OpenHarmony 版本的 Flutter。
 
 ## 安装
 
@@ -46,7 +46,7 @@ dart --version
 
 ## 版本与命名
 
-版本就是 `vfox search flutter` 打印出的发布版本：`3.47.4`，或者 `3.50.0-0.1.pre` 这样的 beta。后面加 `-x64` 或 `-arm64`，表示要这个架构而不是本机架构；`stable` 和 `beta` 代表该渠道当前指向的版本。版本必须整串匹配，所以 `flutter@3.47` 不会选中最新的 3.47.x。`vfox use`、`vfox uninstall` 和 `vfox exec` 要写已安装的名字，也就是 `vfox list flutter` 里显示的那个。`flutter@latest` 是列表的第一行，即最新的稳定版。名字、安装后的命名和列表的顺序见 [docs/zh-CN/versions.md](docs/zh-CN/versions.md)。
+版本就是 `vfox search flutter` 打印出的发布版本：`3.47.4`，或者 `3.50.0-0.1.pre` 这样的 beta。后面加 `-x64` 或 `-arm64`，表示要这个架构而不是本机架构；`stable` 和 `beta` 代表该渠道当前指向的版本。`vfox install` 要求版本整串匹配，所以 `flutter@3.47` 不会安装最新的 3.47.x。`vfox use`、`vfox uninstall` 和 `vfox exec` 要写已安装的名字，也就是 `vfox list flutter` 里显示的那个。未发布：用 vfox 0.4.2 及更新的版本时，`vfox use` 还接受名字的开头部分，比如 `flutter@3.47`。`flutter@latest` 是列表的第一行，即最新的稳定版。名字、安装后的命名和列表的顺序见 [docs/zh-CN/versions.md](docs/zh-CN/versions.md)。
 
 ## 渠道
 
@@ -58,11 +58,11 @@ x64 和 ARM64 上的 Linux、macOS 和 Windows。各平台从哪里安装、需�
 
 ## 架构选择
 
-`flutter@3.47.4-x64` 和 `flutter@3.47.4-arm64` 安装指定架构的构建，不带后缀的名字则安装本机架构的那个。Linux ARM64 和 Windows ARM64 从 git 标签安装，只提供能用原生 Dart SDK 运行的版本。详见 [docs/zh-CN/arm64.md](docs/zh-CN/arm64.md)。
+`flutter@3.47.4-x64` 和 `flutter@3.47.4-arm64` 安装指定架构的构建，不带后缀的名字则安装本机架构的那个。Linux ARM64 和 Windows ARM64 从 git 安装，只提供能用原生 Dart SDK 运行的版本。详见 [docs/zh-CN/arm64.md](docs/zh-CN/arm64.md)。
 
 ## 镜像
 
-`FLUTTER_STORAGE_BASE_URL` 指定发布索引和压缩包的镜像，比如 CFUG 或 CERNET 的镜像；`VFOX_FLUTTER_GITHUB_MIRROR` 指定源码安装时 GitHub 克隆用的镜像。详见 [docs/zh-CN/mirror.md](docs/zh-CN/mirror.md)。
+`FLUTTER_STORAGE_BASE_URL` 指定发布索引和压缩包的镜像，比如 CFUG 或 CERNET 的镜像；`VFOX_FLUTTER_GITHUB_MIRROR` 指定源码安装时 GitHub 克隆用的镜像；未发布：`VFOX_FLUTTER_OHOS_REPOSITORY` 指定 OpenHarmony 构建版本代码用的仓库。详见 [docs/zh-CN/mirror.md](docs/zh-CN/mirror.md)。
 
 ## OpenHarmony 构建版本
 

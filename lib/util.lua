@@ -12,11 +12,19 @@
 -- See the License for the specific language governing permissions and
 -- limitations under the License.
 
-local DEFAULT_STORAGE_BASE_URL = "https://storage.googleapis.com"
+local http = require("http")
+local json = require("json")
 
+local DEFAULT_STORAGE_BASE_URL = "https://storage.googleapis.com"
+local INDEX_ATTEMPTS = 3
+local INDEX_RETRY_DELAY = 5
+
+-- Waits `seconds`: Lua has no sleep of its own. `timeout /t` of Windows exits at once when
+-- its input is not a console, as in CI. The wait there is a `ping` of this machine instead,
+-- which sends a packet a second. The first goes at once, so it takes one packet more.
 function sleep(seconds)
     if RUNTIME.osType == "windows" then
-        os.execute("timeout /t " .. seconds .. " >NUL")
+        os.execute("ping -n " .. (seconds + 1) .. " 127.0.0.1 >NUL")
     else
         os.execute("sleep " .. seconds)
     end
@@ -32,6 +40,34 @@ end
 
 function getReleasesUrl(osType)
     return getStorageBaseUrl() .. "/flutter_infra_release/releases/releases_" .. osType .. ".json"
+end
+
+-- Flutter's release index for `osType`, asked for up to three times, five seconds apart.
+function getReleaseIndex(osType)
+    local url = getReleasesUrl(osType)
+    local reason
+    for attempt = 1, INDEX_ATTEMPTS do
+        local resp, err = http.get({ url = url })
+        if resp ~= nil and resp.status_code == 200 then
+            -- A mirror or a login page can answer anything with a status of 200.
+            local ok, body = pcall(json.decode, resp.body)
+            if
+                ok
+                and type(body) == "table"
+                and type(body.releases) == "table"
+                and type(body.current_release) == "table"
+            then
+                return body
+            end
+            reason = url .. " did not answer with Flutter's release index"
+        else
+            reason = tostring(err) .. " (status " .. tostring(resp and resp.status_code) .. ")"
+        end
+        if attempt < INDEX_ATTEMPTS then
+            sleep(INDEX_RETRY_DELAY)
+        end
+    end
+    error("get version failed: " .. reason)
 end
 
 function getOsTypeAndArch()
@@ -87,25 +123,40 @@ function compare_versions(v1, v2)
     return 0
 end
 
--- Whether the running vfox knows the Fingerprint hook (added in vfox 1.1.0
--- with `vfox link`, `vfox doctor`, aliases and `path.mode`). Older vfox
--- versions never load a hook file they do not know, so the plugin keeps its
--- own drift check for them and lets the core report drift on newer ones.
--- `runtimeVersion` is the `ctx.runtimeVersion` of the calling hook when it
--- has one; otherwise the global `RUNTIME.version` answers.
-function supportsFingerprint(runtimeVersion)
+-- Whether the running vfox is version `major`.`minor`.`patch` or later. `runtimeVersion` is
+-- the `ctx.runtimeVersion` of the calling hook when it has one; otherwise the global
+-- `RUNTIME.version` answers.
+local function vfoxAtLeast(runtimeVersion, major, minor, patch)
     local v = runtimeVersion
     if v == nil or v == "" then
         v = (RUNTIME and RUNTIME.version) or ""
     end
     v = tostring(v):gsub("^v", "")
-    local major, minor = v:match("^(%d+)%.(%d+)")
-    if major == nil then
+    local a, b, c = v:match("^(%d+)%.(%d+)%.?(%d*)")
+    a, b, c = tonumber(a), tonumber(b), tonumber(c) or 0
+    if a == nil or b == nil then
         return false
     end
-    major, minor = tonumber(major), tonumber(minor)
-    if major == nil or minor == nil then
-        return false
+    if a ~= major then
+        return a > major
     end
-    return major > 1 or (major == 1 and minor >= 1)
+    if b ~= minor then
+        return b > minor
+    end
+    return c >= patch
+end
+
+-- Whether the running vfox knows the Fingerprint hook (added in vfox 1.1.0
+-- with `vfox link`, `vfox doctor`, aliases and `path.mode`). Older vfox
+-- versions never load a hook file they do not know, so the plugin keeps its
+-- own drift check for them and lets the core report drift on newer ones.
+function supportsFingerprint(runtimeVersion)
+    return vfoxAtLeast(runtimeVersion, 1, 1, 0)
+end
+
+-- Whether the running vfox completes a name, such as `3.47`, to an installed one when PreUse
+-- returns nothing. vfox 0.3 takes the name as it is. vfox 0.4.0 then fails even for a whole
+-- name, and 0.4.1 completes `3.4` to `3.47.4`.
+function completesNames(runtimeVersion)
+    return vfoxAtLeast(runtimeVersion, 0, 4, 2)
 end

@@ -145,17 +145,20 @@ func runOne(t *testing.T, ctx context.Context, image, platform string, c common.
 			ImagePlatform: platform,
 			Name:          common.ContainerName(c.Slug()),
 			Env:           env,
+			// Another file system for the SDKs of the installs that are git checkouts.
+			Tmpfs: map[string]string{sdksMount: "rw,exec,size=6g"},
 		},
 		Started: true,
+	})
+	// Registered before the check: a container that failed to start exists too.
+	// sleep infinity, as PID 1, ignores SIGTERM, so a graceful stop only
+	// waits out its timeout: kill right away instead.
+	common.Cleanup(t, func() {
+		_ = tc.TerminateContainer(ctr, tc.StopTimeout(0))
 	})
 	if err != nil {
 		t.Fatalf("[%s] start container: %v", prefix, err)
 	}
-	// sleep infinity, as PID 1, ignores SIGTERM, so a graceful stop only
-	// waits out its timeout: kill right away instead.
-	common.Cleanup(t, func() {
-		_ = ctr.Terminate(context.Background(), tc.StopTimeout(0))
-	})
 
 	// One overall budget per combo; the CI job timeout stays the outer bound.
 	ctx, cancel := context.WithTimeout(ctx, 45*time.Minute)
@@ -167,16 +170,28 @@ func runOne(t *testing.T, ctx context.Context, image, platform string, c common.
 	machine := strings.TrimSpace(execOK(ctx, t, ctr, "uname --machine"))
 	t.Logf("=== vfox %s, flutter %s, %s, mirror %s, %s ===", c.Vfox, version, flavor, mirror, machine)
 
+	// Source installs, which Linux ARM64 gets, and OpenHarmony builds are git checkouts.
+	gitCheckout := flavor == "ohos" || machine == "aarch64"
 	checkMirrorReachable(ctx, t, ctr, flavor, mirror)
 	setupVfox(ctx, t, ctr, c.Vfox)
+	if gitCheckout {
+		moveSdks(ctx, t, ctr)
+	}
 	checkBogusMirrorRejected(ctx, t, ctr, flavor, version)
 	checkBogusGithubMirrorRejected(ctx, t, ctr, flavor, version)
+	checkMirrorWithoutCommitRejected(ctx, t, ctr, flavor, version)
 
 	installFlutterVersion(ctx, t, ctr, version)
 
 	sdk := sdkDir(ctx, t, ctr)
+	if gitCheckout {
+		verifySdkMoved(ctx, t, ctr, sdk)
+	}
 	verifySdkLayout(ctx, t, ctr, flavor, sdk)
 	verifyManifestDrift(ctx, t, ctr, version, sdk)
 	verifyFirstRunMatchesOfficial(ctx, t, ctr, flavor, sdk)
-	verifyToolchain(ctx, t, ctr, sdk)
+	verifyToolchain(ctx, t, ctr, version, sdk)
+	if flavor == "official" && machine == "aarch64" && c.Vfox == "latest" {
+		verifyOldestNativeRelease(ctx, t, ctr)
+	}
 }

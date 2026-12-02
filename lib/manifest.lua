@@ -12,6 +12,7 @@
 -- See the License for the specific language governing permissions and
 -- limitations under the License.
 
+local git = require("git")
 local json = require("json")
 local shell = require("shell")
 
@@ -58,16 +59,7 @@ local function revParse(root)
     if dir == nil then
         return nil
     end
-    return capture("git -C " .. dir .. " rev-parse HEAD")
-end
-
-local function hasGitDir(path)
-    local f = io.open(joinPath(path, ".git" .. sep() .. "HEAD"), "r")
-    if f == nil then
-        return false
-    end
-    f:close()
-    return true
+    return capture(git.command("-C " .. dir .. " rev-parse HEAD"))
 end
 
 local function isEmptyTable(table)
@@ -90,29 +82,58 @@ local function readTrimmed(path)
     if f == nil then
         return nil
     end
-    local content = f:read("*a")
+    -- Reading a directory raises an error, as a `.git` without a HEAD does here.
+    local ok, content = pcall(f.read, f, "*a")
     f:close()
-    return trim(content)
+    return ok and trim(content) or nil
+end
+
+local function isAbsolute(path)
+    return path:match("^[/\\]") ~= nil or path:match("^%a:[/\\]") ~= nil
+end
+
+local function hasHead(gitDir)
+    local f = io.open(joinPath(gitDir, "HEAD"), "r")
+    if f == nil then
+        return false
+    end
+    f:close()
+    return true
+end
+
+-- The git directory of a checkout at `root`: `.git` itself, or the directory that the `.git`
+-- file of a worktree or a submodule names. Nil where there is neither.
+local function gitDirAt(root)
+    local dotGit = joinPath(root, ".git")
+    if hasHead(dotGit) then
+        return dotGit
+    end
+    local named = (readTrimmed(dotGit) or ""):match("^gitdir:%s*(.+)$")
+    if named == nil then
+        return nil
+    end
+    if not isAbsolute(named) then
+        named = joinPath(root, named)
+    end
+    if hasHead(named) then
+        return named
+    end
+    return nil
 end
 
 -- The git directory of an SDK, without running any process. `sdkRoot` is the
 -- SDK itself (what Fingerprint gets as `ctx.path`); `version` covers the older
 -- layout where the hook was given the version directory that holds
--- `flutter-<version>`. Returns nil when there is no `.git/HEAD` to read.
+-- `flutter-<version>`. Returns nil when there is no git HEAD to read.
 local function gitDirFor(sdkRoot, version)
     if type(sdkRoot) ~= "string" or sdkRoot == "" then
         return nil
     end
-    if hasGitDir(sdkRoot) then
-        return joinPath(sdkRoot, ".git")
+    local gitDir = gitDirAt(sdkRoot)
+    if gitDir == nil and type(version) == "string" and version ~= "" then
+        gitDir = gitDirAt(joinPath(sdkRoot, "flutter-" .. version))
     end
-    if type(version) == "string" and version ~= "" then
-        local candidate = joinPath(sdkRoot, "flutter-" .. version)
-        if hasGitDir(candidate) then
-            return joinPath(candidate, ".git")
-        end
-    end
-    return nil
+    return gitDir
 end
 
 local function headFromPackedRefs(gitDir, ref)
@@ -149,13 +170,20 @@ local function headFromHeadFile(gitDir)
     if ref == nil then
         return nil
     end
-    -- A slash in a ref is a path separator inside `.git`, even on Windows.
-    local refPath = gitDir .. "/" .. ref
-    local hash = readTrimmed(refPath)
+    -- A slash in a ref is a path separator inside `.git`, even on Windows. A worktree keeps
+    -- the branches in the git directory its `commondir` file names.
+    local hash = readTrimmed(gitDir .. "/" .. ref)
     if hash ~= nil then
         return hash
     end
-    return headFromPackedRefs(gitDir, ref)
+    local common = readTrimmed(joinPath(gitDir, "commondir"))
+    if common == nil then
+        return headFromPackedRefs(gitDir, ref)
+    end
+    if not isAbsolute(common) then
+        common = joinPath(gitDir, common)
+    end
+    return readTrimmed(common .. "/" .. ref) or headFromPackedRefs(common, ref)
 end
 
 local M = {}
@@ -164,7 +192,7 @@ function M.gitRoot(sdkRoot)
     if type(sdkRoot) ~= "string" or sdkRoot == "" then
         return nil
     end
-    if hasGitDir(sdkRoot) then
+    if gitDirAt(sdkRoot) ~= nil then
         return sdkRoot
     end
     local dir = shell.quote(sdkRoot)
@@ -175,17 +203,19 @@ function M.gitRoot(sdkRoot)
     if RUNTIME.osType == "windows" then
         listCmd = "dir /b /ad " .. dir
     else
-        listCmd = "find " .. dir .. " -maxdepth 1 -mindepth 1 -type d -printf '%f\\n'"
+        -- Without GNU's -printf, which the find of macOS does not have.
+        listCmd = "find " .. dir .. " -maxdepth 1 -mindepth 1 -type d"
     end
     local subdirs = capture(listCmd)
     if subdirs == nil then
         return nil
     end
     for line in (subdirs .. "\n"):gmatch("(.-)\n") do
-        line = line:match("^(.-)%s*$")
-        if line and line ~= "" then
+        -- `dir` prints names, `find` paths.
+        line = line:match("^(.-)%s*$"):match("[^/\\]*$")
+        if line ~= "" then
             local candidate = joinPath(sdkRoot, line)
-            if hasGitDir(candidate) then
+            if gitDirAt(candidate) ~= nil then
                 return candidate
             end
         end

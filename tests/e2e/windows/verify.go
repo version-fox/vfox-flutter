@@ -49,11 +49,13 @@ func verifyDetect(ctx context.Context, t *testing.T, ctr tc.Container, box slotB
 	t.Helper()
 	data := box.workDir + `\R&D`
 	sdk := data + `\installs\flutter\0.0.1`
+	// Laid out as new releases are: the release is recorded by the Flutter tool,
+	// and there is no root `version` file.
 	execOK(ctx, t, ctr, fmt.Sprintf(
 		"New-Item -ItemType Directory -Force -Path %s | Out-Null; "+
 			"New-Item -ItemType File -Force -Path %s | Out-Null; "+
-			"Set-Content -Path %s -Value '0.0.1'",
-		pwshQuote(sdk+`\bin`), pwshQuote(sdk+`\bin\flutter.bat`), pwshQuote(sdk+`\version`)),
+			"@{ frameworkVersion = '0.0.1' } | ConvertTo-Json | Set-Content -Path %s",
+		pwshQuote(sdk+`\bin\cache`), pwshQuote(sdk+`\bin\flutter.bat`), pwshQuote(sdk+`\bin\cache\flutter.version.json`)),
 		box.vars...)
 	// Without -y a shell that is not interactive lists what was found, links
 	// nothing and exits non-zero.
@@ -174,7 +176,7 @@ func verifyManifestDrift(ctx context.Context, t *testing.T, ctr tc.Container, bo
 
 // verifyToolchain boots the toolchain (pub.dev reachable) and checks the
 // dart/flutter versions agree with each other and the SDK checkout.
-func verifyToolchain(ctx context.Context, t *testing.T, ctr tc.Container, box slotBox, activation, sdk string) {
+func verifyToolchain(ctx context.Context, t *testing.T, ctr tc.Container, box slotBox, activation, version, sdk string) {
 	t.Helper()
 	execRetry(ctx, t, ctr, "pub.dev",
 		"curl.exe -fsSL --max-time 20 -o NUL https://pub.dev/api/packages/args",
@@ -187,6 +189,9 @@ func verifyToolchain(ctx context.Context, t *testing.T, ctr tc.Container, box sl
 	head := strings.TrimSpace(execOK(ctx, t, ctr,
 		"git -C "+pwshQuote(sdk)+" rev-parse HEAD", box.vars...))
 	require.Contains(t, flutter, head[:10], "flutter --version revision")
+	// Flutter takes its version from the tags of a checkout: a git-based install
+	// without the release's tag reports 0.0.0-unknown.
+	require.Contains(t, flutter, "Flutter "+version+" ", "flutter --version release")
 
 	dartWant := common.ToolsDart(flutter)
 	require.NotEmpty(t, dartWant, "flutter --version has no Tools line:\n"+flutter)
