@@ -32,7 +32,7 @@ vfox link --detect flutter
 vfox use --global flutter@3.47.4
 ```
 
-`--detect` 会看那些惯常的位置（Homebrew 的 Caskroom、mise 和 asdf 的安装目录、FVM 的 versions、几个手动安装的常用目录），找到就按每个 SDK 记录的版本名登记。已经装过或登记过的会跳过，并说明原因。未发布：它还会看 `XDG_DATA_HOME`（mise）、`FVM_CACHE_PATH` 和 `FVM_HOME` 把这些目录挪到的位置；mise 的目录只取它实际安装的版本，不取 `latest` 这类链接；也能找到 Flutter 3.38.0 及更新的 SDK，它们没有 0.2.6 需要读的根目录 `version` 文件。不在这些地方的，用手动的形式，登记持有 `bin` 的那个目录：
+`--detect` 会看那些惯常的位置（Homebrew 的 Caskroom、mise 和 asdf 的安装目录、FVM 的 versions、几个手动安装的常用目录），找到就按每个 SDK 记录的版本名登记。已经装过或登记过的会跳过，并说明原因。它还会看 `XDG_DATA_HOME`（mise）、`FVM_CACHE_PATH` 和 `FVM_HOME` 把这些目录挪到的位置；mise 的目录只取它实际安装的版本，不取 `latest` 这类链接；也能找到 Flutter 3.38.0 及更新的 SDK，它们没有根目录的 `version` 文件。不在这些地方的，用手动的形式，登记持有 `bin` 的那个目录：
 
 ```bash
 vfox link flutter@brew-3.47.4 <flutter-sdk-所在的目录>

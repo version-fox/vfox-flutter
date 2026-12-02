@@ -21,7 +21,7 @@ Flutter's release index (`releases_linux.json`, `releases_macos.json` and `relea
 | `vfox install flutter@stable-arm64` | the arm64 build of it, as `3.47.7-arm64`, where there is one, see [arm64.md](arm64.md) |
 | `vfox install flutter@beta` | the beta release, as `3.50.0-0.1.pre` |
 
-A channel request reads the release index once more than a version request does, and it does so without retrying. A mirror (see [mirror.md](mirror.md)) serves its own copy of the index, so the channel points to what that copy says. Google's, CFUG's and CERNET's copies agreed on 2026-10-21.
+A channel request reads the release index once more than a version request does, and asks for it up to three times like every other install. A mirror (see [mirror.md](mirror.md)) serves its own copy of the index, so the channel points to what that copy says. Google's, CFUG's and CERNET's copies agreed on 2026-10-21.
 
 ## What you get
 

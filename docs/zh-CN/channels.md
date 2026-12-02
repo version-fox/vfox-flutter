@@ -21,7 +21,7 @@ Flutter 的发布索引（`releases_linux.json`、`releases_macos.json` 和 `rel
 | `vfox install flutter@stable-arm64` | 它的 arm64 构建（如果有的话），名字是 `3.47.7-arm64`，见 [arm64.md](arm64.md) |
 | `vfox install flutter@beta` | beta 版，名字是 `3.50.0-0.1.pre` |
 
-渠道请求比版本请求多读一次发布索引，而且这一次不会重试。镜像（见 [mirror.md](mirror.md)）提供的是它自己的那份索引，所以渠道指向哪里，以那份索引为准。2026-10-21 时 Google、CFUG 和 CERNET 的索引是一致的。
+渠道请求比版本请求多读一次发布索引，也像其他安装一样最多尝试三次。镜像（见 [mirror.md](mirror.md)）提供的是它自己的那份索引，所以渠道指向哪里，以那份索引为准。2026-10-21 时 Google、CFUG 和 CERNET 的索引是一致的。
 
 ## 你会得到什么
 

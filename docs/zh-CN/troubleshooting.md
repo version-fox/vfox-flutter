@@ -20,7 +20,7 @@ failed to install flutter
 - `dev`：Flutter 已经废弃这个渠道，见 [channels.md](channels.md#dev)。
 - 架构后缀在这台机器上不存在：Linux x64 和 Windows x64 上的 `-arm64`，或者只有 x64 构建的版本写了 `-arm64`。见 [arm64.md](arm64.md)。
 - 比第一个能用原生 Dart SDK 运行的版本更老的版本写了 `-arm64`，在 Linux ARM64（`flutter@1.20.0-arm64`）或 Windows ARM64（`flutter@3.43.0-0.3.pre-arm64`）上，见 [arm64.md](arm64.md#能原生运行的发布版本)。写成 `-x64` 的名字装的是压缩包。
-- 0.2.6 对 ARM64 上只有 x64 构建、又不带后缀的名字（Apple 芯片上的 `flutter@2.10.5`）也这样报错，未发布的插件会[告诉你该用哪个名字](#flutter-2105-has-an-x64-build-only)；对没有架构元数据的版本带任何后缀（`1.22.6-x64`）也一样。
+- 0.2.6 对 ARM64 上只有 x64 构建、又不带后缀的名字（Apple 芯片上的 `flutter@2.10.5`）也这样报错，0.2.7 会[告诉你该用哪个名字](#flutter-2105-has-an-x64-build-only)；对没有架构元数据的版本带任何后缀（`1.22.6-x64`）也一样，0.2.7 能装上它们。请更新插件。
 - 带 `+ohos-` 的 OpenHarmony 名字（`3.41.9+ohos-1.0.2`），而插件比 0.2.5 更老，不认识 `+ohos-`。请更新插件，见 [ohos.md](ohos.md#名称与发布版本)。
 
 ### `flutter 2.10.5 has an x64 build only`
@@ -32,7 +32,7 @@ stack traceback:
 failed to install flutter
 ```
 
-未发布。这台机器是 ARM64，而 Flutter 只发布过这个版本的 x64 构建，不带后缀的名字不会安装它。用 `-x64` 明确要它：macOS 靠 Rosetta 运行，Windows 靠它的 x64 模拟层，Linux 只有在有东西模拟 x64 时才能运行。见 [arm64.md](arm64.md)。
+这台机器是 ARM64，而 Flutter 只发布过这个版本的 x64 构建，不带后缀的名字不会安装它。用 `-x64` 明确要它：macOS 靠 Rosetta 运行，Windows 靠它的 x64 模拟层，Linux 只有在有东西模拟 x64 时才能运行。见 [arm64.md](arm64.md)。
 
 ### 安装报告成功，却没有任何文件
 
@@ -43,13 +43,13 @@ Install flutter@3.47.4 success!
 Please use vfox use flutter@3.47.4 to use it.
 ```
 
-vfox 0.5.0 和 0.5.1 配 0.2.6 或更早的插件，在 `vfox search flutter` 或之前某次安装之后的 12 小时内：什么都没有下载，这个版本是一个空目录，`stable` 和 `beta` 则以 `no information about the current version` 失败。这两个 vfox 版本用一份没有下载地址的缓存回答插件自己对发布列表的请求。未发布：插件换了取列表的方式，在它们上面安装正常。用 0.2.6 时请把 vfox 升级到 0.5.2 或更新的版本。两种情况都要先用 `vfox uninstall flutter@3.47.4` 删掉空版本，因为 `vfox install` 会回答 `flutter@3.47.4 is already installed`。
+vfox 0.5.0 和 0.5.1 配 0.2.6 或更早的插件，在 `vfox search flutter` 或之前某次安装之后的 12 小时内：什么都没有下载，这个版本是一个空目录，`stable` 和 `beta` 则以 `no information about the current version` 失败。这两个 vfox 版本用一份没有下载地址的缓存回答插件自己对发布列表的请求。0.2.7 换了取列表的方式，在它们上面安装正常。用 0.2.6 或更早的插件时，请更新插件，或者把 vfox 升级到 0.5.2 或更新的版本。两种情况都要先用 `vfox uninstall flutter@3.47.4` 删掉空版本，因为 `vfox install` 会回答 `flutter@3.47.4 is already installed`。
 
-用 vfox 0.5.0 到 0.6.6 配 0.2.6 或更早的插件时，一次安装还可能让 `vfox search flutter` 在 12 小时内不列出 OpenHarmony 构建版本，因为 vfox 缓存了安装时请求的那份列表。未发布：不会了。`vfox config cache.availableHookDuration 0` 可以关掉缓存。
+用 vfox 0.5.0 到 0.6.6 配 0.2.6 或更早的插件时，一次安装还可能让 `vfox search flutter` 在 12 小时内不列出 OpenHarmony 构建版本，因为 vfox 缓存了安装时请求的那份列表。0.2.7 起一次安装不会再这样。`vfox config cache.availableHookDuration 0` 可以关掉缓存。
 
 ### `flutter@stable is not installed`
 
-`vfox use` 和 `vfox uninstall` 只认已安装的名字，而渠道在安装时就换成了具体的版本。`vfox list flutter` 能看到这些名字，见 [channels.md](channels.md#用版本号不要用渠道名)。`vfox exec flutter@stable` 因为同样的原因，会以 `failed to get runtime package for flutter@stable: open .../cache/flutter/v-stable: no such file or directory` 结束。
+`vfox use` 和 `vfox uninstall` 只认已安装的名字，而渠道在安装时就换成了具体的版本。`vfox list flutter` 能看到这些名字，见 [channels.md](channels.md#用版本号不要用渠道名)。`vfox exec flutter@stable` 因为同样的原因，会以 `failed to get runtime package for flutter@stable: open .../cache/flutter/v-stable: no such file or directory` 结束。名字的开头部分，比如 `flutter@3.47`，在 0.2.6 及更早的版本上，以及 vfox 0.4.2 之前的版本上，也会这样结束：它们只接受完整的名字，见 [versions.md](versions.md#使用)。
 
 ### `flutter@3.47.4 is already installed`
 
@@ -71,7 +71,7 @@ failed to install flutter
 
 - `<索引地址> did not answer with Flutter's release index` 表示服务器以 200 应答了别的内容，比如登录页或镜像的首页。
 
-见[网络](#网络)和 [mirror.md](mirror.md)。未发布：0.2.6 的提示里写的是 `hooks/available.lua` 或 `hooks/pre_install.lua`，渠道读索引只读一次、不重试，收到不是索引的内容时，则以 Lua 错误失败，比如 `attempt to index a non-table object(nil) with key 'releases'`。
+见[网络](#网络)和 [mirror.md](mirror.md)。0.2.6 及更早的版本在提示里写的是 `hooks/available.lua` 或 `hooks/pre_install.lua`，渠道读索引只读一次、不重试，收到不是索引的内容时，则以 Lua 错误失败，比如 `attempt to index a non-table object(nil) with key 'releases'`。
 
 ### `checksum error`
 
@@ -92,7 +92,7 @@ vfox 下载了压缩包，它的 SHA-256 和 Flutter 发布索引里的不一样
 
 ### `flutter --version` 显示 `0.0.0-unknown`
 
-0.2.6 及更早的版本做出来的源码安装（Linux ARM64 或 Windows ARM64）或 OpenHarmony 构建版本没有 git 标签，Flutter 认不出自己的版本。于是要求 Flutter 版本的应用执行 `flutter pub get` 会失败，报 `The current Flutter SDK version is 0.0.0-unknown.` 和 `version solving failed`。未发布：新的安装带着标签。更新插件后用 `vfox install --reinstall flutter@<名称>` 重装这个版本；vfox 1.1.0 之前则先 `vfox uninstall flutter@<名称>` 再 `vfox install flutter@<名称>`。
+0.2.6 及更早的版本做出来的源码安装（Linux ARM64 或 Windows ARM64）或 OpenHarmony 构建版本没有 git 标签，Flutter 认不出自己的版本。于是要求 Flutter 版本的应用执行 `flutter pub get` 会失败，报 `The current Flutter SDK version is 0.0.0-unknown.` 和 `version solving failed`。0.2.7 起新的安装带着标签。更新插件后用 `vfox install --reinstall flutter@<名称>` 重装这个版本；vfox 1.1.0 之前则先 `vfox uninstall flutter@<名称>` 再 `vfox install flutter@<名称>`。
 
 ### `flutter does not support the 386 architecture`
 
@@ -104,14 +104,14 @@ vfox 下载了压缩包，它的 SHA-256 和 Flutter 发布索引里的不一样
 
 | 提示 | 含义 |
 | --- | --- |
-| `cannot reach <地址> (is git installed?)` | 未发布。`git ls-remote` 连续三次失败，此时 vfox 还什么都没改动：没有 `git`，或者仓库没有响应。`git` 自己的错误打印在这条提示的上面。检查 GitHub 能否访问，或者设置 `VFOX_FLUTTER_GITHUB_MIRROR`，见 [mirror.md](mirror.md#源码安装用的-github-镜像) |
-| `cmd.exe cannot take a path with %, " or a control character: <dir>` | 未发布。Windows：安装目录 `<dir>` 里有这类字符，比如来自用户名的 `%`，cmd.exe 在引号里也会展开它。把 `VFOX_HOME` 或 `storage.sdkPath` 设到不含这类字符的目录 |
+| `cannot reach <地址> (is git installed?)` | `git ls-remote` 连续三次失败，此时 vfox 还什么都没改动：没有 `git`，或者仓库没有响应。`git` 自己的错误打印在这条提示的上面。检查 GitHub 能否访问，或者设置 `VFOX_FLUTTER_GITHUB_MIRROR`，见 [mirror.md](mirror.md#源码安装用的-github-镜像) |
+| `cmd.exe cannot take a path with %, " or a control character: <dir>` | Windows：安装目录 `<dir>` 里有这类字符，比如来自用户名的 `%`，cmd.exe 在引号里也会展开它。把 `VFOX_HOME` 或 `storage.sdkPath` 设到不含这类字符的目录 |
 | `failed to initialize git in <dir> (is git installed?)` | `git init` 失败了：没有 `git`，或者目录不可写。Windows 上用 vfox 1.0.12 或更早版本时，`<dir>` 里带空格或 `&` 之类的字符也会这样：升级 vfox，或者把 `VFOX_HOME`、`storage.sdkPath` 设到不含它们的目录 |
-| `failed to fetch <提交> from <地址>` | 未发布。仓库有响应，但三次拉取该版本的提交都失败了：镜像里没有它，或者连接中断 |
+| `failed to fetch <提交> from <地址>` | 仓库有响应，但三次拉取该版本的提交都失败了：镜像里没有它，或者连接中断 |
 | `failed to check out <提交> in <dir>` | 检出拉到的内容失败了 |
 | `the checkout at <提交> has no engine version pin` | 检出里没有 `bin/internal/engine.version`，所以它不是 Flutter SDK |
-| `failed to tag <提交> as <名称> in <dir>` | 未发布。`git tag` 失败了，或者发布版本名里有插件打标签时不接受的字符 |
-| `vfox installed no files into <dir>` | 未发布。vfox 执行插件的最后一步时，第一步计划好的检出不见了。请[报告问题](#报告问题) |
+| `failed to tag <提交> as <名称> in <dir>` | `git tag` 失败了，或者发布版本名里有插件打标签时不接受的字符 |
+| `vfox installed no files into <dir>` | vfox 执行插件的最后一步时，第一步计划好的检出不见了。请[报告问题](#报告问题) |
 | `Using GitHub mirror https://gh-proxy.org/https://github.com/flutter/flutter.git` | 不是错误：正在使用 `VFOX_FLUTTER_GITHUB_MIRROR` |
 | `cannot resolve the vfox home directory` | 0.2.6 及更早的版本：`VFOX_HOME`、`HOME` 和 `USERPROFILE` 都没有设置 |
 | `failed to fetch tag 3.47.4 from <地址>` | 0.2.6 及更早的版本：三次拉取该版本的标签都失败了 |
@@ -129,12 +129,12 @@ vfox 下载了压缩包，它的 SHA-256 和 Flutter 发布索引里的不一样
 | `Warning: the OpenHarmony releases could not be read from gitcode.com (<error>), so only the official releases are listed.` | 两次尝试都没拿到列表时，由 `vfox search` 和 `vfox install` 的 `latest` 打印到 stderr。官方版本照常列出，OpenHarmony 构建版本仍然可以按名字安装。 |
 | `flutter 3.47.7-ohos-1.0.0 is not an OpenHarmony release` | 名字里有 `-ohos-`，但 gitcode.com 上没有叫这个名字的发布版本 |
 | `flutter 3.41.10-ohos-1.0.0 has no architecture variants` | 名字后面带了 `-x64` 或 `-arm64` |
-| `cannot reach <地址> (is git installed?)` | 未发布。对 gitcode.com 或 `VFOX_FLUTTER_OHOS_REPOSITORY` 的 `git ls-remote` 连续三次失败，此时 vfox 还什么都没改动 |
-| `failed to fetch <commit> from https://gitcode.com/CPF-Flutter/flutter_flutter.git` | 三次拉取全都失败了。未发布：设置了 `VFOX_FLUTTER_OHOS_REPOSITORY` 时，地址是那个仓库，它必须有这个提交，见 [mirror.md](mirror.md#openharmony-仓库)。没有提交哈希的发布版本，提示里写的是它的标签 `refs/tags/<名称>`。检出阶段的其他提示和[源码安装](#源码安装linux-arm64-和-windows-arm64)的一样 |
-| `Using OpenHarmony repository <address>` | 未发布。不是错误：正在使用 `VFOX_FLUTTER_OHOS_REPOSITORY` |
-| `VFOX_FLUTTER_OHOS_REPOSITORY needs the release to name a commit hash, and gitcode.com names <name>` | 未发布。gitcode.com 给这个发布版本的是分支名，另一个仓库可以让这个分支指向任何代码。取消这个变量后再安装 |
-| `VFOX_FLUTTER_OHOS_REPOSITORY needs a URL or an absolute path, not <address>` | 未发布。值是相对路径，`git` 会在检出目录里去找它 |
-| `cmd.exe cannot take the address in VFOX_FLUTTER_OHOS_REPOSITORY: <address>` | 未发布。Windows：地址里有双引号或控制字符，或者同时有 `%` 和普通 URL 里没有的字符，比如 `\` 或 `?` |
+| `cannot reach <地址> (is git installed?)` | 对 gitcode.com 或 `VFOX_FLUTTER_OHOS_REPOSITORY` 的 `git ls-remote` 连续三次失败，此时 vfox 还什么都没改动 |
+| `failed to fetch <commit> from https://gitcode.com/CPF-Flutter/flutter_flutter.git` | 三次拉取全都失败了。设置了 `VFOX_FLUTTER_OHOS_REPOSITORY` 时，地址是那个仓库，它必须有这个提交，见 [mirror.md](mirror.md#openharmony-仓库)。没有提交哈希的发布版本，提示里写的是它的标签 `refs/tags/<名称>`。检出阶段的其他提示和[源码安装](#源码安装linux-arm64-和-windows-arm64)的一样 |
+| `Using OpenHarmony repository <address>` | 不是错误：正在使用 `VFOX_FLUTTER_OHOS_REPOSITORY` |
+| `VFOX_FLUTTER_OHOS_REPOSITORY needs the release to name a commit hash, and gitcode.com names <name>` | gitcode.com 给这个发布版本的是分支名，另一个仓库可以让这个分支指向任何代码。取消这个变量后再安装 |
+| `VFOX_FLUTTER_OHOS_REPOSITORY needs a URL or an absolute path, not <address>` | 值是相对路径，`git` 会在检出目录里去找它 |
+| `cmd.exe cannot take the address in VFOX_FLUTTER_OHOS_REPOSITORY: <address>` | Windows：地址里有双引号或控制字符，或者同时有 `%` 和普通 URL 里没有的字符，比如 `\` 或 `?` |
 
 见 [ohos.md](ohos.md)。
 
@@ -155,10 +155,10 @@ vfox 下载了压缩包，它的 SHA-256 和 Flutter 发布索引里的不一样
 | 请求 | 次数 | 每次之间的等待 |
 | --- | --- | --- |
 | 发布索引，列出或安装一个版本时 | 3 | 5 秒 |
-| 发布索引，渠道在此之前另读的那一次 | 3，0.2.6 是 1（未发布） | 5 秒 |
+| 发布索引，渠道在此之前另读的那一次 | 3，0.2.6 及更早的版本是 1 | 5 秒 |
 | gitcode.com 上的 OpenHarmony 发布版本，用于安装 OpenHarmony 构建版本 | 5 | 10 秒，但遇到 HTTP 429 之后是 30、60、120 和 180 秒 |
 | gitcode.com 上的 OpenHarmony 发布版本，用于列出版本 | 2 | 2 秒。遇到 HTTP 429 就停止尝试 |
-| 源码安装或 OpenHarmony 构建版本之前的 `git ls-remote`（未发布） | 3 | 不等待。一分钟内速度低于 1 KB/s 就算失败 |
+| 源码安装或 OpenHarmony 构建版本之前的 `git ls-remote` | 3 | 不等待。一分钟内速度低于 1 KB/s 就算失败 |
 | 源码安装或 OpenHarmony 构建版本的 `git fetch` | 3 | 同上 |
 
 vfox 自己的代理设置对插件的请求和压缩包的下载都有效：
@@ -189,7 +189,7 @@ gitcode.com 限制匿名客户端的请求次数。超出限制时它回答 HTTP
   ```
 
   gitcode.com 无法访问时同样只花这两次尝试，所以连接立刻失败的话大约 2 秒（经过一个拒绝连接的代理测得 2.1 秒）。之后 `vfox search flutter` 会在没有 OpenHarmony 名字的情况下缓存 12 小时，`vfox config cache.availableHookDuration 0` 可以关掉缓存。
-- 安装 OpenHarmony 构建版本最多尝试五次，遇到 429 后依次等 30、60、120 和 180 秒，所以它可能等 6.5 分钟而且什么都不打印。未发布：在 Windows 上，如果 vfox 的输入不是控制台（比如 CI），0.2.6 不会等待，几次尝试接连发出。
+- 安装 OpenHarmony 构建版本最多尝试五次，遇到 429 后依次等 30、60、120 和 180 秒，所以它可能等 6.5 分钟而且什么都不打印。在 Windows 上，如果 vfox 的输入不是控制台（比如 CI），0.2.6 及更早的版本不会等待，几次尝试接连发出。
 
 0.2.4 对每个列出版本的命令，以及每次安装（包括官方版本），都要这样等。2026-10-21 gitcode.com 回答 429 的时候测得：
 

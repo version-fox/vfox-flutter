@@ -20,9 +20,9 @@ first, followed by other architectures, with each group ordered by version.
 This keeps `@latest` on the default architecture.
 
 Only architectures provided by Flutter for the current operating system are listed.
-A request for another one fails with `no installable runtime provided`. Unreleased: a name
-without a suffix of a release that Flutter published an x64 build of only fails on ARM64 with
-a message that names the `-x64` name, see [Apple silicon](#apple-silicon) and
+A request for another one fails with `no installable runtime provided`. On ARM64, a name
+without a suffix fails too for a release that Flutter published an x64 build of only, with a
+message that names the `-x64` name, see [Apple silicon](#apple-silicon) and
 [Releases without architecture metadata](#releases-without-architecture-metadata).
 
 ## What each machine gets
@@ -46,14 +46,13 @@ Flutter's release index gives an architecture (`dart_sdk_arch`) for most release
 and none for some old ones. On 2026-12-01 these were the stable releases `1.17.0`
 to `1.17.5`, `1.22.5` and `1.22.6`, and the pre-releases up to `2.10.0-0.3.pre`,
 127 versions in all. Flutter published an x64 build of each. On x64 machines the plugin
-lists them without a suffix and installs that build, and unreleased, takes `-x64` for them
-too:
+lists them without a suffix and installs that build, and takes `-x64` for them too:
 
 ```bash
 vfox install flutter@1.22.6
 ```
 
-Unreleased: ARM64 machines list them as `1.22.6-x64`, with the other foreign builds, so that
+ARM64 machines list them as `1.22.6-x64`, with the other foreign builds, so that
 a name without a suffix never installs a build for another CPU. Linux ARM64 installs the
 releases from `1.27.0-4.0.pre` on from source, as `-arm64` and under the plain name, see
 [Releases that run natively](#releases-that-run-natively). For the others a plain name fails
@@ -62,9 +61,6 @@ and says which name installs the x64 build:
 ```text
 flutter 1.22.6 has an x64 build only, which needs emulation on arm64: install flutter@1.22.6-x64 for it
 ```
-
-Release 0.2.6 lists them without a suffix on every machine, installs the x64 archive for the
-plain name on ARM64 as well, and refuses `-x64` and `-arm64` for them.
 
 ## macOS
 
@@ -80,9 +76,8 @@ back to it, so ask for it:
 vfox install flutter@2.10.5-x64
 ```
 
-Unreleased: `vfox install flutter@2.10.5` fails with
+`vfox install flutter@2.10.5` fails with
 `flutter 2.10.5 has an x64 build only, which needs emulation on arm64: install flutter@2.10.5-x64 for it`.
-Release 0.2.6 says `no installable runtime provided`.
 
 ### Intel
 
@@ -114,9 +109,8 @@ native build, and the plugin's tests do not run it.
 
 Linux ARM64 and Windows ARM64 list a `-arm64` source install for the releases that run with a
 native Dart SDK, taken from the same release index, see
-[Releases that run natively](#releases-that-run-natively). With the unreleased plugin, on
-2026-12-01, there were 339 on Linux, 37 of them releases without architecture metadata, and
-46 on Windows. Installing one (unreleased, release 0.2.6 differs, see below):
+[Releases that run natively](#releases-that-run-natively). On 2026-12-01 there were 339 on
+Linux, 37 of them releases without architecture metadata, and 46 on Windows. Installing one:
 
 1. The plugin asks the repository for its refs (`git ls-remote`, up to three times), so that
    an install that cannot reach it stops before vfox changes anything, such as the version that
@@ -144,12 +138,9 @@ checkout has no `origin` remote, so it also says `unknown source`, and `flutter 
 `git fetch --tags`, which pulls the whole history into the shallow clone (more than 400 MB,
 measured on 2026-12-01).
 
-Release 0.2.6 and older fetch the tag into `.vfox/tmp/<name>` below your home or
-`$VFOX_HOME` and leave vfox to move it into place. That fails where `storage.sdkPath` is on
-another file system ([vfox#878](https://github.com/version-fox/vfox/issues/878)), a failed
-install leaves the directory behind, and nothing checks the commit. They make no tag nor
-branch either, so their installs report `0.0.0-unknown` on `channel [user-branch]`, and
-`flutter pub get` fails for an app that asks for a Flutter version, see
+Installs made by release 0.2.6 and older have no tag and are not on the branch of a channel,
+so they report `0.0.0-unknown` on `channel [user-branch]`, and `flutter pub get` fails for an
+app that asks for a Flutter version, see
 [troubleshooting.md](troubleshooting.md#flutter---version-says-000-unknown).
 
 ## Releases that run natively
@@ -166,15 +157,14 @@ releases that have an x64 build:
 | Linux ARM64 | Flutter 2.2.0 | The script asks for the x64 SDK, `1.20.0` to `2.0.6` (17 releases). Storage has the ARM64 SDK from 2.0.0 on, but these scripts do not ask for it, and an ARM64 machine does not run the x64 SDK |
 | Windows ARM64 | Flutter 3.44.0-0.1.pre | The script asks for the ARM64 SDK from `3.20.0-1.1.pre` on and, when storage has none, says `The current channel's Dart SDK does not support Windows Arm64, falling back to Windows x64...` and takes the x64 SDK, which Windows runs through its emulation. Storage has the ARM64 SDK for seven older betas, three of which the tool would use (`3.20.0-1.1.pre`, `3.21.0-0.0.pre` and `3.30.0-0.1.pre`) |
 
-Unreleased: the releases without architecture metadata were checked the same way on
+The releases without architecture metadata were checked the same way on
 2026-12-01, all 127 of them. On Linux the script asks by CPU from `1.27.0-4.0.pre` on, a
 pre-release that is older than the stable 2.0 releases, which ask for the x64 SDK, and storage
 has the ARM64 SDK for each of those 37. On Windows none of them asks for it.
 
 The plugin offers a `-arm64` source install from these releases on. Before them,
 `vfox install flutter@1.20.0` on Linux ARM64 and `vfox install flutter@3.43.0-0.3.pre` on
-Windows ARM64 fail and say to use the `-x64` name (release 0.2.6:
-`no installable runtime provided`), and their `-arm64` names fail with
+Windows ARM64 fail and say to use the `-x64` name, and their `-arm64` names fail with
 `no installable runtime provided`. The x64 archives of the older releases are still listed:
 `vfox install flutter@3.43.0-0.3.pre-x64` installs one, which Windows ARM64 runs emulated,
 and `flutter@1.20.0-x64` on Linux ARM64 is for where you can run x64 programs. The table is
