@@ -206,6 +206,7 @@ func runOne(t *testing.T, ctx context.Context, image, platform string, c common.
 	setupVfox(ctx, t, ctr, box, c.Vfox)
 	verifyDetect(ctx, t, ctr, box)
 	checkBogusMirrorRejected(ctx, t, ctr, box, flavor, version)
+	checkMissingIndexReported(ctx, t, ctr, box, flavor)
 	checkBogusGithubMirrorRejected(ctx, t, ctr, box, flavor, version)
 	checkRetriesWait(ctx, t, ctr, box, flavor, version)
 

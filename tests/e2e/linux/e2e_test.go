@@ -178,6 +178,7 @@ func runOne(t *testing.T, ctx context.Context, image, platform string, c common.
 		moveSdks(ctx, t, ctr)
 	}
 	checkBogusMirrorRejected(ctx, t, ctr, flavor, version)
+	checkMissingIndexReported(ctx, t, ctr, flavor)
 	checkBogusGithubMirrorRejected(ctx, t, ctr, flavor, version)
 	checkMirrorWithoutCommitRejected(ctx, t, ctr, flavor, version)
 

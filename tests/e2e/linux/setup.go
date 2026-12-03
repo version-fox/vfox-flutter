@@ -22,6 +22,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 	tc "github.com/testcontainers/testcontainers-go"
+
+	"github.com/version-fox/vfox-flutter/tests/e2e/common"
 )
 
 // releasesIndex mirrors config.sh releases_index_for_mirror for linux.
@@ -82,6 +84,22 @@ func checkBogusMirrorRejected(ctx context.Context, t *testing.T, ctr tc.Containe
 		t.Fatalf("bogus mirror install unexpectedly succeeded\n--- output ---\n%s", out)
 	}
 	require.Contains(t, out, "invalid.example.invalid", "bogus mirror error")
+}
+
+// checkMissingIndexReported points `vfox search` at a mirror that answers 404 for the release
+// index: it must fail naming the address it asked and the variable the address comes from.
+func checkMissingIndexReported(ctx context.Context, t *testing.T, ctr tc.Container, flavor string) {
+	t.Helper()
+	if flavor != "official" {
+		return
+	}
+	code, out := execRun(ctx, t, ctr, "vfox search flutter",
+		"FLUTTER_STORAGE_BASE_URL="+common.MirrorWithoutIndex)
+	if code == 0 {
+		t.Fatalf("search through a mirror without the release index unexpectedly succeeded\n--- output ---\n%s", out)
+	}
+	require.Contains(t, out, releasesIndex(common.MirrorWithoutIndex)+" answered with status 404", "missing index error")
+	require.Contains(t, out, "FLUTTER_STORAGE_BASE_URL", "missing index error")
 }
 
 // checkBogusGithubMirrorRejected proves the plugin honours

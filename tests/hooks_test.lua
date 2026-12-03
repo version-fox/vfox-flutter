@@ -20,6 +20,9 @@ local fixture, requests, mirror, sleeps
 local gitcode, gitcodeReleases
 -- What the release index answers; "fixture" decodes to `fixture`.
 local indexBody
+-- A function of the request that returns what http.get returns for the release index, when a
+-- test wants it to answer anything but 200 with `indexBody`.
+local indexAnswer
 local originalGetenv = os.getenv
 -- A test sets testEnvOverrides to run with a scratch environment instead of
 -- the real one: lookups hit the table first, and anything it does not name
@@ -68,6 +71,9 @@ package.preload.http = function()
                     return gitcode(request)
                 end
                 return { status_code = 200, body = "gitcode releases" }, nil
+            end
+            if indexAnswer ~= nil then
+                return indexAnswer(request)
             end
             return { status_code = 200, body = indexBody }, nil
         end,
@@ -176,7 +182,7 @@ end
 local function setup(osType, archType, storage)
     mirror, requests, sleeps = storage, {}, {}
     gitcode, gitcodeReleases = nil, {}
-    indexBody = "fixture"
+    indexBody, indexAnswer = "fixture", nil
     RUNTIME = { osType = osType, archType = archType }
     -- Both architectures share the same Flutter commit. Put x64 first to catch
     -- channel selection that relies on the upstream array's order.
@@ -1549,6 +1555,76 @@ tests[#tests + 1] = {
             not ohosOk and tostring(ohosErr):find("the releases response is not a JSON array", 1, true),
             tostring(ohosErr)
         )
+    end,
+}
+tests[#tests + 1] = {
+    "a release index that the server refuses is reported with its address and the mirror variable",
+    function()
+        local address = "https://mirror.example/flutter/flutter_infra_release/releases/releases_windows.json"
+        local refused = function()
+            return { status_code = 404, body = "No mirror sites are available for this repository" }, nil
+        end
+        -- `vfox search`, the install of a channel, and the install of a version
+        local commands = {
+            function()
+                return PLUGIN:Available({})
+            end,
+            function()
+                return PLUGIN:PreInstall({ version = "stable" })
+            end,
+            function()
+                return PLUGIN:PreInstall({ version = "3.44.0" })
+            end,
+        }
+        for _, command in ipairs(commands) do
+            setup("windows", "amd64", "https://mirror.example/flutter/")
+            indexAnswer = refused
+            local ok, err = pcall(command)
+            local message = tostring(err)
+            assert(not ok, "succeeded without a release index")
+            assert(message:find("get version failed: " .. address .. " answered with status 404", 1, true), message)
+            assert(message:find("The address comes from FLUTTER_STORAGE_BASE_URL", 1, true), message)
+            assert(message:find("/docs/mirror.md", 1, true), message)
+            equal(#requests, 3)
+            equal(table.concat(sleeps, ","), "5,5")
+        end
+        -- Without a mirror the message does not blame the variable.
+        setup("linux", "amd64")
+        indexAnswer = function()
+            return { status_code = 503, body = "" }, nil
+        end
+        local ok, err = pcall(commands[1])
+        local message = tostring(err)
+        local google = "https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json"
+        assert(not ok and message:find(google .. " answered with status 503", 1, true), message)
+        assert(not message:find("FLUTTER_STORAGE_BASE_URL", 1, true), message)
+    end,
+}
+tests[#tests + 1] = {
+    "a mirror's password stays out of the messages about its release index",
+    function()
+        local answers = {
+            function()
+                return { status_code = 401, body = "" }, nil
+            end,
+            function()
+                return { status_code = 200, body = "<html>" }, nil
+            end,
+            -- Go leaves a user name without a password, which may be a token, in its error.
+            function(request)
+                return nil, 'Get "' .. request.url .. '": dial tcp: lookup mirror.example: no such host'
+            end,
+        }
+        for _, mirrorAddress in ipairs({ "https://me:secret@mirror.example", "https://secret@mirror.example" }) do
+            for _, answer in ipairs(answers) do
+                setup("linux", "amd64", mirrorAddress)
+                indexAnswer = answer
+                local ok, err = pcall(PLUGIN.Available, PLUGIN, {})
+                local message = tostring(err)
+                assert(not ok and message:find("https://***@mirror.example/flutter_infra_release/", 1, true), message)
+                assert(not message:find("secret", 1, true), message)
+            end
+        end
     end,
 }
 tests[#tests + 1] = {

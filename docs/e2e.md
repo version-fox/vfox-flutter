@@ -230,6 +230,23 @@ Scope the run down with
 `$env:VFOX_VERSION = 'latest'; $env:FLAVOR = 'official'` in front of the
 compose command, as on the other platforms.
 
+## Mirrors
+
+Each official combination, on Linux and Windows, also points `vfox search flutter` at an address
+that answers 404 for the release index, as a mirror that stopped serving Flutter does, and expects
+the message to name that address and `FLUTTER_STORAGE_BASE_URL`.
+
+The container suites install through Google's storage and CFUG's mirror only, and a mirror can stop
+serving Flutter without a commit here. So the **Mirrors** workflow asks every mirror that
+[mirror.md](mirror.md) lists, and Google's storage, every day: for the release index of Linux,
+macOS and Windows, and for the archive of the stable release in each. It also runs for a pull
+request that changes the list. On a host with Go:
+
+```bash
+cd tests/e2e
+go test -v -count=1 ./mirrors
+```
+
 ## Local checks
 
 Execute from the dev container — everything below is preinstalled and pinned

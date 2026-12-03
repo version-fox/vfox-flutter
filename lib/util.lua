@@ -14,8 +14,10 @@
 
 local http = require("http")
 local json = require("json")
+local shell = require("shell")
 
 local DEFAULT_STORAGE_BASE_URL = "https://storage.googleapis.com"
+local MIRROR_PAGE = "https://github.com/version-fox/vfox-flutter/blob/main/docs/mirror.md"
 local INDEX_ATTEMPTS = 3
 local INDEX_RETRY_DELAY = 5
 
@@ -42,7 +44,8 @@ function getReleasesUrl(osType)
     return getStorageBaseUrl() .. "/flutter_infra_release/releases/releases_" .. osType .. ".json"
 end
 
--- Flutter's release index for `osType`, asked for up to three times, five seconds apart.
+-- Flutter's release index for `osType`, asked for up to three times, five seconds apart. The
+-- error names the address, and says when it is a mirror's: a mirror can stop serving Flutter.
 function getReleaseIndex(osType)
     local url = getReleasesUrl(osType)
     local reason
@@ -59,13 +62,21 @@ function getReleaseIndex(osType)
             then
                 return body
             end
-            reason = url .. " did not answer with Flutter's release index"
+            reason = shell.redact(url) .. " did not answer with Flutter's release index"
+        elseif resp ~= nil then
+            reason = shell.redact(url) .. " answered with status " .. tostring(resp.status_code)
         else
-            reason = tostring(err) .. " (status " .. tostring(resp and resp.status_code) .. ")"
+            -- vfox passes on Go's error, which names the address it asked.
+            reason = shell.redact(tostring(err)) .. " (status nil)"
         end
         if attempt < INDEX_ATTEMPTS then
             sleep(INDEX_RETRY_DELAY)
         end
+    end
+    if getStorageBaseUrl() ~= DEFAULT_STORAGE_BASE_URL then
+        reason = reason
+            .. ". The address comes from FLUTTER_STORAGE_BASE_URL: check that this mirror still serves Flutter, see "
+            .. MIRROR_PAGE
     end
     error("get version failed: " .. reason)
 end

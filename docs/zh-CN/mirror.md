@@ -9,9 +9,13 @@
 | 镜像 | 地址 |
 |------|------|
 | CFUG（中国 Flutter 用户组） | `https://storage.flutter-io.cn` |
-| CERNET（中国教育和科研计算机网） | `https://mirrors.cernet.edu.cn/flutter` |
+| SJTU（上海交通大学） | `https://mirror.sjtu.edu.cn` |
 
-最新的镜像列表见 MirrorZ Help 站点：https://help.mirrors.cernet.edu.cn/flutter/ 。
+2026-12-03 时，`mirror.sjtu.edu.cn` 把发布索引重定向到 CFUG 的镜像，把压缩包重定向到它自己的存储。
+
+以前设置过的镜像地址，可能已经不提供 Flutter 了。清华大学 TUNA 在 2026-08-09 [移除了它的 Flutter 镜像](https://mirrors.tuna.tsinghua.edu.cn/news/remove-multiple-mirrors/) `https://mirrors.tuna.tsinghua.edu.cn/flutter`；本页以前列出的 `https://mirrors.cernet.edu.cn/flutter` 在 2026-12-03 返回 404。用这两个地址时，`vfox search flutter` 和官方版本的安装都会[以状态码 404 失败](troubleshooting.md#get-version-failed-)。
+
+MirrorZ 在 https://help.mirrors.cernet.edu.cn/flutter/ 有一份镜像列表。使用其中的地址之前，先按下面的方法检查一下。
 
 ## 这个变量的作用
 
@@ -21,7 +25,7 @@
 - **压缩包从它下载。** 插件用索引里的 `archive` 字段拼出 vfox 要下载的地址 `<镜像>/flutter_infra_release/releases/<archive>`，不用索引自己带的 `base_url`。校验和则是同一份索引里的那个。
 - **`flutter` 工具自己也读它。** 工具自己发起的下载，比如源码安装的 Dart SDK（见 [arm64.md](arm64.md)）和引擎产物，都会走它。所以它要一直保持在你的 Shell 里，而不只是在执行 `vfox install` 的时候。
 
-末尾的斜杠会被去掉，所以 `https://storage.flutter-io.cn/` 也可以用，空值等同于没设置。镜像必须保持 Google 在 `flutter_infra_release/` 下的目录结构，并且能同时提供索引和压缩包。镜像里的索引就是你能安装的版本的列表：它还没同步的版本就看不到，`stable` 指向哪里也以它那份为准。2026-10-21 时 Google、CFUG 和 CERNET 提供的索引是一样的。
+末尾的斜杠会被去掉，所以 `https://storage.flutter-io.cn/` 也可以用，空值等同于没设置。镜像必须保持 Google 在 `flutter_infra_release/` 下的目录结构，并且能同时提供索引和压缩包。镜像里的索引就是你能安装的版本的列表：它还没同步的版本就看不到，`stable` 指向哪里也以它那份为准。2026-12-03 时 Google、CFUG 和 SJTU 提供的索引是一样的。
 
 使用镜像之前，可以先检查一下它能否提供你所在系统的索引：
 
@@ -30,7 +34,7 @@ curl --fail --silent --show-error --location --output /dev/null \
   https://storage.flutter-io.cn/flutter_infra_release/releases/releases_linux.json
 ```
 
-测试套件在通过 `https://storage.flutter-io.cn` 安装之前，也会先发同样的请求。
+测试套件在通过 `https://storage.flutter-io.cn` 安装之前，也会先发同样的请求。另外，[一个工作流](e2e.md#镜像)每天向上表中的每个镜像请求各系统的索引，以及它的 stable 版本的压缩包。
 
 ## 哪种安装用哪个镜像
 

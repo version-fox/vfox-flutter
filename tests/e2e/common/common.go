@@ -42,6 +42,9 @@ const (
 	DefaultOhosVersion     = "3.41.10-ohos-1.0.0"
 	// BogusMirror is the unreachable mirror domain used by the negative probes.
 	BogusMirror = "https://invalid.example.invalid"
+	// MirrorWithoutIndex answers 404 for the release index, as a mirror that stopped
+	// serving Flutter does. It is on the host of the default mirror.
+	MirrorWithoutIndex = "https://storage.googleapis.com/flutter_infra_release/vfox-flutter-e2e-no-index"
 	// DefaultMirrorCN is the default mainland-China Flutter storage mirror.
 	DefaultMirrorCN = "https://storage.flutter-io.cn"
 )

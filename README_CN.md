@@ -62,7 +62,7 @@ x64 和 ARM64 上的 Linux、macOS 和 Windows。各平台从哪里安装、需�
 
 ## 镜像
 
-`FLUTTER_STORAGE_BASE_URL` 指定发布索引和压缩包的镜像，比如 CFUG 或 CERNET 的镜像；`VFOX_FLUTTER_GITHUB_MIRROR` 指定源码安装时 GitHub 克隆用的镜像；`VFOX_FLUTTER_OHOS_REPOSITORY` 指定 OpenHarmony 构建版本代码用的仓库。详见 [docs/zh-CN/mirror.md](docs/zh-CN/mirror.md)。
+`FLUTTER_STORAGE_BASE_URL` 指定发布索引和压缩包的镜像，比如 CFUG 或 SJTU 的镜像；`VFOX_FLUTTER_GITHUB_MIRROR` 指定源码安装时 GitHub 克隆用的镜像；`VFOX_FLUTTER_OHOS_REPOSITORY` 指定 OpenHarmony 构建版本代码用的仓库。详见 [docs/zh-CN/mirror.md](docs/zh-CN/mirror.md)。
 
 ## OpenHarmony 构建版本
 
@@ -101,5 +101,5 @@ x64 和 ARM64 上的 Linux、macOS 和 Windows。各平台从哪里安装、需�
 ## 致谢
 
 - [Flutter](https://github.com/flutter/flutter)，插件安装用的发布索引和压缩包都来自它
-- [CFUG 和 CERNET](docs/zh-CN/mirror.md)，插件可以使用它们提供的 Flutter 存储镜像
+- [CFUG 和 SJTU](docs/zh-CN/mirror.md)，插件可以使用它们提供的 Flutter 存储镜像
 - [CPF-Flutter](https://gitcode.com/CPF-Flutter/flutter_flutter)，插件安装的 OpenHarmony 版 Flutter 来自它
