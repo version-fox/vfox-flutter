@@ -6,7 +6,7 @@
 
 ## 未发布
 
-- 读不到 Flutter 的发布索引时，`get version failed:` 会写出请求的地址，地址来自 `FLUTTER_STORAGE_BASE_URL` 时也会说明。对已经不提供 Flutter 的镜像（比如 `https://mirrors.cernet.edu.cn/flutter` 和 TUNA 的镜像），0.2.7 只显示 `nil (status 404)`。地址里的用户名、密码和查询参数显示为 `***`。见 [troubleshooting.md](troubleshooting.md#get-version-failed-) 和 [mirror.md](mirror.md)。
+- 读不到 Flutter 的发布索引时，`get version failed:` 会写出请求的地址，地址来自 `FLUTTER_STORAGE_BASE_URL` 时也会说明（[#61](https://github.com/version-fox/vfox-flutter/pull/61)）。对已经不提供 Flutter 的镜像（比如 `https://mirrors.cernet.edu.cn/flutter` 和 TUNA 的镜像），0.2.7 只显示 `nil (status 404)`。地址里的用户名、密码和查询参数显示为 `***`。见 [troubleshooting.md](troubleshooting.md#get-version-failed-) 和 [mirror.md](mirror.md)。
 
 ## 0.2.7 (2026-12-02)
 

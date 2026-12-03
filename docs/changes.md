@@ -6,7 +6,7 @@ What changed in each release, as a user notices it. GitHub's release pages and t
 
 ## Unreleased
 
-- When Flutter's release index cannot be read, `get version failed:` names the address that was asked, and says when it comes from `FLUTTER_STORAGE_BASE_URL`. Release 0.2.7 says only `nil (status 404)` for a mirror that has stopped serving Flutter, as `https://mirrors.cernet.edu.cn/flutter` and TUNA's have. A user name, a password and a query in the address are shown as `***`. See [troubleshooting.md](troubleshooting.md#get-version-failed-) and [mirror.md](mirror.md).
+- When Flutter's release index cannot be read, `get version failed:` names the address that was asked, and says when it comes from `FLUTTER_STORAGE_BASE_URL` ([#61](https://github.com/version-fox/vfox-flutter/pull/61)). Release 0.2.7 says only `nil (status 404)` for a mirror that has stopped serving Flutter, as `https://mirrors.cernet.edu.cn/flutter` and TUNA's have. A user name, a password and a query in the address are shown as `***`. See [troubleshooting.md](troubleshooting.md#get-version-failed-) and [mirror.md](mirror.md).
 
 ## 0.2.7 (2026-12-02)
 
