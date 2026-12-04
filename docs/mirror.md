@@ -7,23 +7,18 @@ If you have difficulty accessing it, you can set the `FLUTTER_STORAGE_BASE_URL` 
 
 Common mirror values:
 
-| Mirror                               | URL                             |
-|--------------------------------------|---------------------------------|
-| CFUG (China Flutter User Group)      | `https://storage.flutter-io.cn` |
-| SJTU (Shanghai Jiao Tong University) | `https://mirror.sjtu.edu.cn`    |
+| Mirror                                        | URL                                     |
+|-----------------------------------------------|-----------------------------------------|
+| CFUG (China Flutter User Group)               | `https://storage.flutter-io.cn`         |
+| CERNET (China Education and Research Network) | `https://mirrors.cernet.edu.cn/flutter` |
 
-On 2026-12-03 `mirror.sjtu.edu.cn` redirected the release index to CFUG's mirror, and the
-archives to its own storage.
+For an up-to-date list of available mirrors, refer to the MirrorZ Help
+site: https://help.mirrors.cernet.edu.cn/flutter/ .
 
-Older settings may name a mirror that does not serve Flutter any more. Tsinghua University's
-TUNA [removed its Flutter mirror](https://mirrors.tuna.tsinghua.edu.cn/news/remove-multiple-mirrors/),
-`https://mirrors.tuna.tsinghua.edu.cn/flutter`, on 2026-08-09, and
-`https://mirrors.cernet.edu.cn/flutter`, which this page listed before, answered 404 on
-2026-12-03. With either, `vfox search flutter` and the install of an official release
-[fail with status 404](troubleshooting.md#get-version-failed-).
-
-MirrorZ has a list of mirrors at https://help.mirrors.cernet.edu.cn/flutter/ . Check an
-address from it, as below, before you use it.
+CERNET's address redirects each request to one of its member mirrors, and answers 404 while none
+of them has a recent copy of Flutter, see [troubleshooting.md](troubleshooting.md#get-version-failed-).
+Tsinghua University's TUNA [removed its Flutter mirror](https://mirrors.tuna.tsinghua.edu.cn/news/remove-multiple-mirrors/),
+`https://mirrors.tuna.tsinghua.edu.cn/flutter`, on 2026-08-09.
 
 ## What the variable does
 
@@ -45,7 +40,7 @@ A trailing slash is removed, so `https://storage.flutter-io.cn/` works, and an e
 counts as unset. A mirror has to keep Google's layout under `flutter_infra_release/` and
 answer for the index and the archives. The mirror's index is the list of what you can
 install: a release it has not copied yet is missing, and `stable` points where its copy
-says. On 2026-12-03 Google, CFUG and SJTU served the same index.
+says. On 2026-10-21 Google, CFUG and CERNET served the same index.
 
 To check a mirror before you use it, ask it for the index of your system:
 

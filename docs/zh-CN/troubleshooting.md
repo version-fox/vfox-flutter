@@ -66,7 +66,7 @@ failed to install flutter
 
 插件没能读到 Flutter 的发布索引，它试了三次，每次间隔五秒，所以请求立刻失败时，安装在开始十秒之后失败。`get version failed:` 后面是最后一次尝试的原因：
 
-- `<索引地址> answered with status 404`，或者别的数字，表示服务器应答了并拒绝。未发布：0.2.7 只显示 `nil (status 404)`，没有地址。这个地址是 `<镜像>/flutter_infra_release/releases/releases_linux.json`（`releases_macos.json`、`releases_windows.json`），没设置镜像时，`<镜像>` 就是 `https://storage.googleapis.com`。用镜像时出现 404，说明地址写错了，或者这个镜像已经不提供 Flutter 了：TUNA 在 2026-08-09 移除了它的 Flutter 镜像，`https://mirrors.cernet.edu.cn/flutter` 在 2026-12-03 返回 404。把 `FLUTTER_STORAGE_BASE_URL` 换成 [mirror.md](mirror.md) 列出的某个镜像，或者取消设置它。
+- `<索引地址> answered with status 404`，或者别的数字，表示服务器应答了并拒绝。未发布：0.2.7 只显示 `nil (status 404)`，没有地址。这个地址是 `<镜像>/flutter_infra_release/releases/releases_linux.json`（`releases_macos.json`、`releases_windows.json`），没设置镜像时，`<镜像>` 就是 `https://storage.googleapis.com`。用镜像时出现 404，说明地址写错了，或者这个镜像暂时或永久地不提供 Flutter。TUNA 在 2026-08-09 移除了它的 Flutter 镜像。当没有一个成员镜像站的副本足够新时，CERNET 的 `https://mirrors.cernet.edu.cn/flutter` 返回 `404 No mirror sites are available for this repository`：2026-12-04 时，唯一面向公网的成员站南京大学落后超过 48 小时（[mirrorz-org/mirrorz#213](https://github.com/mirrorz-org/mirrorz/issues/213)）。换一个镜像，比如 CFUG 的（见 [mirror.md](mirror.md)），或者取消设置 `FLUTTER_STORAGE_BASE_URL`。
 - `Get "<索引地址>": <错误> (status nil)` 表示没有收到 HTTP 响应：DNS、连接、TLS 或代理的问题。连接被拒绝时是 `dial tcp 127.0.0.1:1: connect: connection refused`，代理没有响应时是 `proxyconnect tcp: dial tcp 127.0.0.1:9: connect: connection refused`。
 - `<索引地址> did not answer with Flutter's release index` 表示服务器以 200 应答了别的内容，比如登录页或镜像的首页。
 

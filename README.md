@@ -97,7 +97,7 @@ releases that run with a native Dart SDK. See [docs/arm64.md](docs/arm64.md) for
 
 ## Mirror
 
-`FLUTTER_STORAGE_BASE_URL` selects a mirror such as CFUG's or SJTU's for the release index and the
+`FLUTTER_STORAGE_BASE_URL` selects a mirror such as CFUG's or CERNET's for the release index and the
 archives, `VFOX_FLUTTER_GITHUB_MIRROR` one for the GitHub clone of the source installs, and
 `VFOX_FLUTTER_OHOS_REPOSITORY` one for the code of OpenHarmony builds. See
 [docs/mirror.md](docs/mirror.md) for details.
@@ -150,5 +150,5 @@ for the package contract and first-rollout requirements.
 ## Thanks
 
 - [Flutter](https://github.com/flutter/flutter), whose release index and archives the plugin installs from
-- [CFUG and SJTU](docs/mirror.md), whose mirrors of Flutter's storage the plugin can use
+- [CFUG and CERNET](docs/mirror.md), whose mirrors of Flutter's storage the plugin can use
 - [CPF-Flutter](https://gitcode.com/CPF-Flutter/flutter_flutter), whose OpenHarmony builds of Flutter the plugin installs
