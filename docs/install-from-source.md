@@ -59,7 +59,7 @@ add the source build next to it.
 
 To replace it, `vfox remove flutter` comes first, and it removes the Flutter SDKs installed
 through the plugin as well: vfox says `Removing this plugin will remove the installed sdk
-along with the plugin.` before it asks. Reinstall them afterwards. An archive alone is 1.6 to
+along with the plugin.` before it asks. Reinstall them afterwards. An archive alone is 1.5 to
 2.3 GB, so this is the expensive way.
 
 To keep both, give the new one another name:

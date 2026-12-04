@@ -4,7 +4,7 @@
 
 ## Messages
 
-The messages that vfox prints itself are the ones of vfox 1.0.12 and 1.0.13; other versions may word them differently.
+The messages that vfox prints itself are the ones of vfox 1.0.12, 1.0.13 and 1.1.0; other versions may word them differently.
 
 ### `no installable runtime provided`
 
@@ -66,11 +66,11 @@ failed to install flutter
 
 The plugin could not read Flutter's release index, and it tried three times, five seconds apart, so an install whose requests fail at once fails ten seconds after it started. After `get version failed:` comes the reason of the last attempt:
 
-- `<address of the index> answered with status 404`, or another number, means the server answered and refused. Unreleased: release 0.2.7 says `nil (status 404)`, without the address. The address is `<mirror>/flutter_infra_release/releases/releases_linux.json` (`releases_macos.json`, `releases_windows.json`), with `https://storage.googleapis.com` as the mirror when none is set. With a mirror, a 404 means a wrong address, or a mirror that does not serve Flutter, for good or for now. TUNA removed its Flutter mirror on 2026-08-09. CERNET's `https://mirrors.cernet.edu.cn/flutter` answers `404 No mirror sites are available for this repository` while none of its member mirrors has a recent copy: on 2026-12-04 the only public one, Nanjing University's, was more than 48 hours behind ([mirrorz-org/mirrorz#213](https://github.com/mirrorz-org/mirrorz/issues/213)). Use another mirror, such as CFUG's, see [mirror.md](mirror.md), or unset `FLUTTER_STORAGE_BASE_URL`.
+- `<address of the index> answered with status 404`, or another number, means the server answered and refused. Release 0.2.7 says `nil (status 404)` instead, without the address. The address is `<mirror>/flutter_infra_release/releases/releases_linux.json` (`releases_macos.json`, `releases_windows.json`), with `https://storage.googleapis.com` as the mirror when none is set. With a mirror, a 404 means a wrong address, or a mirror that does not serve Flutter, for good or for now. TUNA removed its Flutter mirror on 2026-08-09. CERNET's `https://mirrors.cernet.edu.cn/flutter` answers `404 No mirror sites are available for this repository` while none of its member mirrors has a recent copy: on 2026-12-04 the only public one, Nanjing University's, was more than 48 hours behind ([mirrorz-org/mirrorz#213](https://github.com/mirrorz-org/mirrorz/issues/213)). Use another mirror, such as CFUG's, see [mirror.md](mirror.md), or unset `FLUTTER_STORAGE_BASE_URL`.
 - `Get "<address of the index>": <error> (status nil)` means no HTTP answer came: DNS, connection, TLS or proxy problems. A refused connection reads `dial tcp 127.0.0.1:1: connect: connection refused`, and a proxy that does not answer `proxyconnect tcp: dial tcp 127.0.0.1:9: connect: connection refused`.
 - `<address of the index> did not answer with Flutter's release index` means the server answered 200 with something else, such as a login page or the front page of a mirror.
 
-Unreleased: with `FLUTTER_STORAGE_BASE_URL` set, the message goes on with `The address comes from FLUTTER_STORAGE_BASE_URL: check that this mirror still serves Flutter` and a link to [mirror.md](mirror.md), and a user name, a password and a query in the address are shown as `***`.
+With `FLUTTER_STORAGE_BASE_URL` set, the message goes on with `The address comes from FLUTTER_STORAGE_BASE_URL: check that this mirror still serves Flutter` and a link to [mirror.md](mirror.md), and a user name, a password and a query in the address are shown as `***`.
 
 See [Network](#network) and [mirror.md](mirror.md). Release 0.2.6 and older name `hooks/available.lua` or `hooks/pre_install.lua` in the message instead, read the index once, without retrying, for a channel, and fail on an answer that is not the index with a Lua error, such as `attempt to index a non-table object(nil) with key 'releases'`.
 
@@ -85,7 +85,7 @@ failed to install flutter
 
 vfox downloaded the archive and its SHA-256 differs from the one in Flutter's release index. For a mirror, check that it serves the files of the index it serves. Without a mirror this was the data of the index itself: it lists `3.13.3`, `3.9.0-0.1.pre` and `3.17.0-0.0.pre` twice or three times for one file, with a different checksum for each entry. Flutter uploaded the file again and kept the old entries. The checksum of the newest entry is the right one (checked on Linux by downloading the three archives).
 
-The plugin lists only the newest entry of such a file, so these three install. Releases before 0.2.5 list every entry and install the one that sorts first. In release 0.2.4 that is arbitrary for entries that are equal, and it also depends on the rest of the list, such as how many OpenHarmony releases it holds. On 2026-10-21 it took an old entry for all three on Linux x64, and for some of them on macOS and Windows, and the install ended as above. Update the plugin, or install a release next to it (`3.13.2` or `3.13.4` instead of `3.13.3`). There is no switch to skip the check.
+The plugin lists only the newest entry of such a file, so these three install. Releases before 0.2.5 list every entry and can pick an old one, and the install ends as above. Update the plugin, or install a release next to it (`3.13.2` or `3.13.4` instead of `3.13.3`). There is no switch to skip the check.
 
 ### `flutter@3.47.4 has changed since vfox installed it`
 
@@ -192,18 +192,11 @@ This is gitcode.com's limit for requests without a login, not a limit of yours: 
   An unreachable gitcode.com costs the same two attempts, so about 2 seconds with a connection that fails at once (measured through a proxy that refused it: 2.1 seconds). `vfox search flutter` is then cached without the OpenHarmony names for 12 hours, and `vfox config cache.availableHookDuration 0` turns the cache off.
 - Installing an OpenHarmony build makes up to five attempts and waits 30, 60, 120 and 180 seconds between them after a 429, so it can wait for 6.5 minutes and print nothing. Release 0.2.6 and older do not wait on Windows when the input of vfox is not a console, as in CI, and the attempts follow each other at once.
 
-Release 0.2.4 waits like that for every command that lists versions, and for every install, official releases included. Measured on 2026-10-21, while gitcode.com was answering 429:
-
-| Command | Took | Result |
-| --- | --- | --- |
-| `vfox search flutter` | 392 seconds | 434 official releases, no OpenHarmony ones, exit status 0 |
-| `vfox install flutter@3.47.4` | 212 seconds | installed. The fourth attempt got through |
-
-Minutes later the same API answered in a second. Without a 429 a failing request cost 10 seconds per retry, so 40 seconds in all.
+Release 0.2.4 waits like that for every command that lists versions, and for every install, official releases included. Update the plugin.
 
 ## Things that look wrong and are not
 
-- **`vfox install flutter@latest` installs `3.47.7-x64`, not `3.47.7`.** `latest` is the first line of `vfox search flutter`, the newest stable release, and it carries the architecture suffix, so the same Flutter installs twice if you also install `stable`, see [versions.md](versions.md#searching). Release 0.2.4 installed the newest beta.
+- **`vfox install flutter@latest` installs `3.50.1-x64`, not `3.50.1`.** `latest` is the first line of `vfox search flutter`, the newest stable release, and it carries the architecture suffix, so the same Flutter installs twice if you also install `stable`, see [versions.md](versions.md#searching). Release 0.2.4 installed the newest beta.
 - **A version appears more than once in `vfox search flutter`.** Flutter's index lists it in more than one channel, see [versions.md](versions.md#searching).
 - **Installing an OpenHarmony build waits for minutes and prints nothing.** The plugin waits for gitcode.com when it limits its API, see [gitcode.com is rate-limited](#gitcodecom-is-rate-limited). The command finishes by itself. Release 0.2.4 does the same for `vfox search flutter` and for every install.
 - **`(installed)` is missing for a version you installed.** The mark follows listed names, such as `3.47.4-x64`, and not the bare name you installed. `vfox list flutter` is the truth.

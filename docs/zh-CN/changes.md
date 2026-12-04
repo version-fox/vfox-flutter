@@ -2,9 +2,9 @@
 
 [中文](changes.md) | [English](../changes.md)
 
-每个版本改了什么，写成用户能感受到的样子。其余的细节见 GitHub 的发布页面和下面链接的 pull request。最新的发布版是 0.2.7。`main` 领先于它时，多出来的改动列在最前面的“未发布”下，想现在就用上它们，见 [install-from-source.md](install-from-source.md)。
+每个版本改了什么，写成用户能感受到的样子。其余的细节见 GitHub 的发布页面和下面链接的 pull request。最新的发布版是 0.2.8。`main` 领先于它时，多出来的改动列在最前面的“未发布”下，想现在就用上它们，见 [install-from-source.md](install-from-source.md)。
 
-## 未发布
+## 0.2.8 (2026-12-04)
 
 - 读不到 Flutter 的发布索引时，`get version failed:` 会写出请求的地址，地址来自 `FLUTTER_STORAGE_BASE_URL` 时也会说明（[#61](https://github.com/version-fox/vfox-flutter/pull/61)）。对不提供 Flutter 的镜像（比如已经移除的 TUNA 镜像，或 2026-12-03 时的 CERNET 镜像），0.2.7 只显示 `nil (status 404)`。地址里的用户名、密码和查询参数显示为 `***`。见 [troubleshooting.md](troubleshooting.md#get-version-failed-) 和 [mirror.md](mirror.md)。
 

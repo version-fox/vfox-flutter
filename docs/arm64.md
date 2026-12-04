@@ -109,8 +109,9 @@ native build, and the plugin's tests do not run it.
 
 Linux ARM64 and Windows ARM64 list a `-arm64` source install for the releases that run with a
 native Dart SDK, taken from the same release index, see
-[Releases that run natively](#releases-that-run-natively). On 2026-12-01 there were 339 on
-Linux, 37 of them releases without architecture metadata, and 46 on Windows. Installing one:
+[Releases that run natively](#releases-that-run-natively). On 2026-12-04 the list had 340 of
+them on Linux, 42 of its lines for the 37 releases without architecture metadata, and 47 on
+Windows. Installing one:
 
 1. The plugin asks the repository for its refs (`git ls-remote`, up to three times), so that
    an install that cannot reach it stops before vfox changes anything, such as the version that
@@ -197,6 +198,5 @@ shows how to check it.
   and `bin/dart`, so with `true` the checkout of a Linux ARM64 install or of an OpenHarmony
   build on Linux would have CRLF in `bin/internal/shared.sh` and Flutter's other `.sh` files,
   and the first `flutter` run would stop with
-  `bin/internal/shared.sh: line 5: $'\r': command not found`. Releases before 0.2.5 take your
-  setting, see
+  `bin/internal/shared.sh: line 5: $'\r': command not found`, see
   [troubleshooting.md](troubleshooting.md#bininternalsharedsh-line-5-r-command-not-found).

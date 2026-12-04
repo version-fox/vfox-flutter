@@ -145,7 +145,7 @@ Both ask the real index and gitcode.com. A source install (`--os linux --arch ar
 
 ### Trying a change without downloading gigabytes
 
-An archive is 1.6 to 2.3 GB, so a change to the resolution is cheaper to try against a fake mirror: a copy of the real index whose archives are one tiny SDK. The SDK holds a `flutter/bin/flutter` script and a real git repository, so the receipt and the drift check run for real. Run it on Linux, from the root of the repository. It sets `HOME` and `VFOX_HOME` to a scratch directory, which vfox needs both of, so your real vfox is left alone.
+An archive is 1.5 to 2.3 GB, so a change to the resolution is cheaper to try against a fake mirror: a copy of the real index whose archives are one tiny SDK. The SDK holds a `flutter/bin/flutter` script and a real git repository, so the receipt and the drift check run for real. Run it on Linux, from the root of the repository. It sets `HOME` and `VFOX_HOME` to a scratch directory, which vfox needs both of, so your real vfox is left alone.
 
 ```bash
 work=$(mktemp -d)
@@ -198,11 +198,11 @@ vfox add flutter --source "$work/flutter.zip"
 vfox search flutter
 vfox install flutter@stable
 eval "$(vfox activate bash)"
-vfox use --global flutter@3.47.7
+vfox use --global flutter@3.50.1
 flutter
 ```
 
-Stop the server with `kill "$server"`, not with `pkill -f` and its command line, which matches your own shell as well. To try the next change, edit the plugin in the repository, repeat the `zip` line above, and run `vfox remove -y flutter` before `vfox add` again. The plugin asks gitcode.com for the OpenHarmony releases when `vfox search` lists versions, and an unreachable gitcode.com only costs two attempts and a warning. The real index has `3.47.7` as `stable` on 2026-10-21; use whatever `vfox install flutter@stable` printed.
+Stop the server with `kill "$server"`, not with `pkill -f` and its command line, which matches your own shell as well. To try the next change, edit the plugin in the repository, repeat the `zip` line above, and run `vfox remove -y flutter` before `vfox add` again. The plugin asks gitcode.com for the OpenHarmony releases when `vfox search` lists versions, and an unreachable gitcode.com only costs two attempts and a warning. The real index has `3.50.1` as `stable` on 2026-12-04; use whatever `vfox install flutter@stable` printed.
 
 ### Refreshing the Dart SDK table
 
@@ -242,7 +242,7 @@ The releases without `dart_sdk_arch` (127 on 2026-12-01, `1.17.0` to `2.10.0-0.3
 
 ## Releasing
 
-A maintainer runs **Actions → Plugin → Run workflow** on the default branch with the version, without `v`. The [README](../README.md#releasing-this-plugin) describes what the shared workflow does. Afterwards `plugins/flutter.json` in [vfox-plugins](https://github.com/version-fox/vfox-plugins) shows the version that `vfox add flutter` serves. That lags the release by hours: 2 h 28 min for 0.2.4, 2 h 20 min for 0.2.5 and 5 h for 0.2.6. Then bring the docs up to date, in both languages: move the "Unreleased" entries of [changes.md](changes.md) under the new version, dated with the day of the release, name that version as the newest one in its first paragraph, and take the "Unreleased" marks out of the other pages, see [Writing the docs](#writing-the-docs).
+A maintainer runs **Actions → Plugin → Run workflow** on the default branch with the version, without `v`. The [README](../README.md#releasing-this-plugin) describes what the shared workflow does. Afterwards `plugins/flutter.json` in [vfox-plugins](https://github.com/version-fox/vfox-plugins) shows the version that `vfox add flutter` serves. That lags the release by hours: 2 h 28 min for 0.2.4, 2 h 20 min for 0.2.5, 5 h for 0.2.6 and 11 h for 0.2.7. Then bring the docs up to date, in both languages: move the "Unreleased" entries of [changes.md](changes.md) under the new version, dated with the day of the release, name that version as the newest one in its first paragraph, and take the "Unreleased" marks out of the other pages, see [Writing the docs](#writing-the-docs).
 
 ## Writing the docs
 

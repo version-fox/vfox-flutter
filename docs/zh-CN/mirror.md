@@ -23,7 +23,7 @@ CERNET 的地址把每个请求重定向到某个成员镜像站；当没有一�
 - **压缩包从它下载。** 插件用索引里的 `archive` 字段拼出 vfox 要下载的地址 `<镜像>/flutter_infra_release/releases/<archive>`，不用索引自己带的 `base_url`。校验和则是同一份索引里的那个。
 - **`flutter` 工具自己也读它。** 工具自己发起的下载，比如源码安装的 Dart SDK（见 [arm64.md](arm64.md)）和引擎产物，都会走它。所以它要一直保持在你的 Shell 里，而不只是在执行 `vfox install` 的时候。
 
-末尾的斜杠会被去掉，所以 `https://storage.flutter-io.cn/` 也可以用，空值等同于没设置。镜像必须保持 Google 在 `flutter_infra_release/` 下的目录结构，并且能同时提供索引和压缩包。镜像里的索引就是你能安装的版本的列表：它还没同步的版本就看不到，`stable` 指向哪里也以它那份为准。2026-10-21 时 Google、CFUG 和 CERNET 提供的索引是一样的。
+末尾的斜杠会被去掉，所以 `https://storage.flutter-io.cn/` 也可以用，空值等同于没设置。镜像必须保持 Google 在 `flutter_infra_release/` 下的目录结构，并且能同时提供索引和压缩包。镜像里的索引就是你能安装的版本的列表：它还没同步的版本就看不到，`stable` 指向哪里也以它那份为准。2026-12-04 时 Google 和 CFUG 提供的版本是一样的。
 
 使用镜像之前，可以先检查一下它能否提供你所在系统的索引：
 

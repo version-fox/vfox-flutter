@@ -4,7 +4,7 @@
 
 ## 提示信息
 
-vfox 自己打印的提示，是 vfox 1.0.12 和 1.0.13 的原文；其他版本的措辞可能不同。
+vfox 自己打印的提示，是 vfox 1.0.12、1.0.13 和 1.1.0 的原文；其他版本的措辞可能不同。
 
 ### `no installable runtime provided`
 
@@ -66,11 +66,11 @@ failed to install flutter
 
 插件没能读到 Flutter 的发布索引，它试了三次，每次间隔五秒，所以请求立刻失败时，安装在开始十秒之后失败。`get version failed:` 后面是最后一次尝试的原因：
 
-- `<索引地址> answered with status 404`，或者别的数字，表示服务器应答了并拒绝。未发布：0.2.7 只显示 `nil (status 404)`，没有地址。这个地址是 `<镜像>/flutter_infra_release/releases/releases_linux.json`（`releases_macos.json`、`releases_windows.json`），没设置镜像时，`<镜像>` 就是 `https://storage.googleapis.com`。用镜像时出现 404，说明地址写错了，或者这个镜像暂时或永久地不提供 Flutter。TUNA 在 2026-08-09 移除了它的 Flutter 镜像。当没有一个成员镜像站的副本足够新时，CERNET 的 `https://mirrors.cernet.edu.cn/flutter` 返回 `404 No mirror sites are available for this repository`：2026-12-04 时，唯一面向公网的成员站南京大学落后超过 48 小时（[mirrorz-org/mirrorz#213](https://github.com/mirrorz-org/mirrorz/issues/213)）。换一个镜像，比如 CFUG 的（见 [mirror.md](mirror.md)），或者取消设置 `FLUTTER_STORAGE_BASE_URL`。
+- `<索引地址> answered with status 404`，或者别的数字，表示服务器应答了并拒绝。0.2.7 显示的则是 `nil (status 404)`，没有地址。这个地址是 `<镜像>/flutter_infra_release/releases/releases_linux.json`（`releases_macos.json`、`releases_windows.json`），没设置镜像时，`<镜像>` 就是 `https://storage.googleapis.com`。用镜像时出现 404，说明地址写错了，或者这个镜像暂时或永久地不提供 Flutter。TUNA 在 2026-08-09 移除了它的 Flutter 镜像。当没有一个成员镜像站的副本足够新时，CERNET 的 `https://mirrors.cernet.edu.cn/flutter` 返回 `404 No mirror sites are available for this repository`：2026-12-04 时，唯一面向公网的成员站南京大学落后超过 48 小时（[mirrorz-org/mirrorz#213](https://github.com/mirrorz-org/mirrorz/issues/213)）。换一个镜像，比如 CFUG 的（见 [mirror.md](mirror.md)），或者取消设置 `FLUTTER_STORAGE_BASE_URL`。
 - `Get "<索引地址>": <错误> (status nil)` 表示没有收到 HTTP 响应：DNS、连接、TLS 或代理的问题。连接被拒绝时是 `dial tcp 127.0.0.1:1: connect: connection refused`，代理没有响应时是 `proxyconnect tcp: dial tcp 127.0.0.1:9: connect: connection refused`。
 - `<索引地址> did not answer with Flutter's release index` 表示服务器以 200 应答了别的内容，比如登录页或镜像的首页。
 
-未发布：设置了 `FLUTTER_STORAGE_BASE_URL` 时，提示后面还有 `The address comes from FLUTTER_STORAGE_BASE_URL: check that this mirror still serves Flutter` 和指向 [mirror.md](mirror.md) 的链接；地址里的用户名、密码和查询参数显示为 `***`。
+设置了 `FLUTTER_STORAGE_BASE_URL` 时，提示后面还有 `The address comes from FLUTTER_STORAGE_BASE_URL: check that this mirror still serves Flutter` 和指向 [mirror.md](mirror.md) 的链接；地址里的用户名、密码和查询参数显示为 `***`。
 
 见[网络](#网络)和 [mirror.md](mirror.md)。0.2.6 及更早的版本在提示里写的是 `hooks/available.lua` 或 `hooks/pre_install.lua`，渠道读索引只读一次、不重试，收到不是索引的内容时，则以 Lua 错误失败，比如 `attempt to index a non-table object(nil) with key 'releases'`。
 
@@ -85,7 +85,7 @@ failed to install flutter
 
 vfox 下载了压缩包，它的 SHA-256 和 Flutter 发布索引里的不一样。用镜像的话，要检查镜像提供的文件是否与它提供的索引一致。不用镜像时，这曾经是索引数据本身的问题：它把 `3.13.3`、`3.9.0-0.1.pre` 和 `3.17.0-0.0.pre` 各列了两三次，同一个文件，每条的校验和都不同。Flutter 重新上传了文件，却把旧的条目留着了。最新那条的校验和才是对的（在 Linux 上下载了这三个压缩包验证过）。
 
-插件现在只列这种文件最新的那一条，所以这三个版本都能装。0.2.5 之前的版本把所有条目都列出来，装排在最前面的那条。在 0.2.4 里，条目相同时顺序是任意的，还取决于列表的其余部分，比如其中有多少个 OpenHarmony 版本。2026-10-21 时，它在 Linux x64 上三个全都取了旧条目，在 macOS 和 Windows 上也有一部分，安装就会像上面这样结束。请更新插件，或者装它旁边的版本（用 `3.13.2` 或 `3.13.4` 代替 `3.13.3`）。没有跳过校验的开关。
+插件现在只列这种文件最新的那一条，所以这三个版本都能装。0.2.5 之前的版本把所有条目都列出来，可能取到旧的那条，安装就会像上面这样结束。请更新插件，或者装它旁边的版本（用 `3.13.2` 或 `3.13.4` 代替 `3.13.3`）。没有跳过校验的开关。
 
 ### `flutter@3.47.4 has changed since vfox installed it`
 
@@ -192,18 +192,11 @@ gitcode.com 限制匿名客户端的请求次数。超出限制时它回答 HTTP
   gitcode.com 无法访问时同样只花这两次尝试，所以连接立刻失败的话大约 2 秒（经过一个拒绝连接的代理测得 2.1 秒）。之后 `vfox search flutter` 会在没有 OpenHarmony 名字的情况下缓存 12 小时，`vfox config cache.availableHookDuration 0` 可以关掉缓存。
 - 安装 OpenHarmony 构建版本最多尝试五次，遇到 429 后依次等 30、60、120 和 180 秒，所以它可能等 6.5 分钟而且什么都不打印。在 Windows 上，如果 vfox 的输入不是控制台（比如 CI），0.2.6 及更早的版本不会等待，几次尝试接连发出。
 
-0.2.4 对每个列出版本的命令，以及每次安装（包括官方版本），都要这样等。2026-10-21 gitcode.com 回答 429 的时候测得：
-
-| 命令 | 耗时 | 结果 |
-| --- | --- | --- |
-| `vfox search flutter` | 392 秒 | 434 个官方版本，没有 OpenHarmony 版本，退出码 0 |
-| `vfox install flutter@3.47.4` | 212 秒 | 装上了。第四次尝试通过了 |
-
-几分钟后同一个 API 一秒就能回答。没有 429 时，一次失败的请求每次重试花 10 秒，一共 40 秒。
+0.2.4 对每个列出版本的命令，以及每次安装（包括官方版本），都要这样等。请更新插件。
 
 ## 看起来不对但其实正常的现象
 
-- **`vfox install flutter@latest` 装出来的是 `3.47.7-x64`，不是 `3.47.7`。** `latest` 是 `vfox search flutter` 的第一行，也就是最新的稳定版，而且它带着架构后缀，所以你再装一次 `stable` 的话，同一个 Flutter 会装两份，见 [versions.md](versions.md#搜索)。0.2.4 装的是最新的 beta。
+- **`vfox install flutter@latest` 装出来的是 `3.50.1-x64`，不是 `3.50.1`。** `latest` 是 `vfox search flutter` 的第一行，也就是最新的稳定版，而且它带着架构后缀，所以你再装一次 `stable` 的话，同一个 Flutter 会装两份，见 [versions.md](versions.md#搜索)。0.2.4 装的是最新的 beta。
 - **一个版本在 `vfox search flutter` 里出现了不止一次。** Flutter 的索引里它在不止一个渠道里，见 [versions.md](versions.md#搜索)。
 - **安装 OpenHarmony 构建版本等了好几分钟，什么也没打印。** gitcode.com 限制它的 API 时，插件会等，见 [gitcode.com 被限流](#gitcodecom-被限流)。命令自己会结束。0.2.4 对 `vfox search flutter` 和每次安装也是这样。
 - **你装过的版本在 `(installed)` 标记里没有。** 标记跟的是列表里打印的名字，比如 `3.47.4-x64`，而不是你装的不带后缀的名字。以 `vfox list flutter` 为准。
