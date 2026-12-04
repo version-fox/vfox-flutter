@@ -4,6 +4,10 @@
 
 What changed in each release, as a user notices it. GitHub's release pages and the pull requests linked below have the rest. The newest release is 0.2.7. When `main` is ahead of it, the changes it has are listed first, under "Unreleased", and [install-from-source.md](install-from-source.md) gets you those now.
 
+## Unreleased
+
+- When Flutter's release index cannot be read, `get version failed:` names the address that was asked, and says when it comes from `FLUTTER_STORAGE_BASE_URL` ([#61](https://github.com/version-fox/vfox-flutter/pull/61)). Release 0.2.7 says only `nil (status 404)` for a mirror that does not serve Flutter, such as TUNA's, which has been removed, or CERNET's on 2026-12-03. A user name, a password and a query in the address are shown as `***`. See [troubleshooting.md](troubleshooting.md#get-version-failed-) and [mirror.md](mirror.md).
+
 ## 0.2.7 (2026-12-02)
 
 - Windows: a `&` in a folder name no longer ends the plugin's command there and runs the rest of the name as another command. Earlier releases quoted a path only when it had a space ([#57](https://github.com/version-fox/vfox-flutter/pull/57)). A path with any character that cmd.exe could read as more than a name is now quoted, so `vfox link --detect flutter` finds SDKs below a folder such as `C:\R&D`. A path with `%`, a double quote or a control character is left off the command line: `--detect` skips it, and a source install stops with a [message](troubleshooting.md#source-installs-linux-arm64-and-windows-arm64). vfox 1.0.12 and older cannot pass a quoted path on.

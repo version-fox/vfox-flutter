@@ -58,7 +58,7 @@ The name is installed. vfox does not download again. To replace it with a fresh 
 ### `get version failed: ...`
 
 ```
-plugin [PreInstall] method error: ~/.vfox/plugin/flutter/lib/util.lua:70: get version failed: Get "<address of the index>": <error> (status nil)
+plugin [PreInstall] method error: ~/.vfox/plugin/flutter/lib/util.lua:81: get version failed: <address of the index> answered with status 404
 stack traceback:
 	...
 failed to install flutter
@@ -66,9 +66,11 @@ failed to install flutter
 
 The plugin could not read Flutter's release index, and it tried three times, five seconds apart, so an install whose requests fail at once fails ten seconds after it started. After `get version failed:` comes the reason of the last attempt:
 
-- `(status nil)` means no HTTP answer came: DNS, connection, TLS or proxy problems. A refused connection reads `dial tcp 127.0.0.1:1: connect: connection refused`, and a proxy that does not answer `proxyconnect tcp: dial tcp 127.0.0.1:9: connect: connection refused`.
-- `get version failed: nil (status 404)`, or another number, means the server answered and refused. With a mirror, a 404 usually means a wrong address: the plugin asks for `<mirror>/flutter_infra_release/releases/releases_linux.json` (`releases_macos.json`, `releases_windows.json`).
+- `<address of the index> answered with status 404`, or another number, means the server answered and refused. Unreleased: release 0.2.7 says `nil (status 404)`, without the address. The address is `<mirror>/flutter_infra_release/releases/releases_linux.json` (`releases_macos.json`, `releases_windows.json`), with `https://storage.googleapis.com` as the mirror when none is set. With a mirror, a 404 means a wrong address, or a mirror that does not serve Flutter, for good or for now. TUNA removed its Flutter mirror on 2026-08-09. CERNET's `https://mirrors.cernet.edu.cn/flutter` answers `404 No mirror sites are available for this repository` while none of its member mirrors has a recent copy: on 2026-12-04 the only public one, Nanjing University's, was more than 48 hours behind ([mirrorz-org/mirrorz#213](https://github.com/mirrorz-org/mirrorz/issues/213)). Use another mirror, such as CFUG's, see [mirror.md](mirror.md), or unset `FLUTTER_STORAGE_BASE_URL`.
+- `Get "<address of the index>": <error> (status nil)` means no HTTP answer came: DNS, connection, TLS or proxy problems. A refused connection reads `dial tcp 127.0.0.1:1: connect: connection refused`, and a proxy that does not answer `proxyconnect tcp: dial tcp 127.0.0.1:9: connect: connection refused`.
 - `<address of the index> did not answer with Flutter's release index` means the server answered 200 with something else, such as a login page or the front page of a mirror.
+
+Unreleased: with `FLUTTER_STORAGE_BASE_URL` set, the message goes on with `The address comes from FLUTTER_STORAGE_BASE_URL: check that this mirror still serves Flutter` and a link to [mirror.md](mirror.md), and a user name, a password and a query in the address are shown as `***`.
 
 See [Network](#network) and [mirror.md](mirror.md). Release 0.2.6 and older name `hooks/available.lua` or `hooks/pre_install.lua` in the message instead, read the index once, without retrying, for a channel, and fail on an answer that is not the index with a Lua error, such as `attempt to index a non-table object(nil) with key 'releases'`.
 

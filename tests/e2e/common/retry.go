@@ -55,23 +55,35 @@ func (b *linearAttemptBackOff) Reset() {
 // exactly like the loop it replaces.
 func Retry(ctx context.Context, t *testing.T, label string, run func() (code int, output string)) string {
 	t.Helper()
+	out, code, attempts, err := retryRun(ctx, t, label, run)
+	if err != nil {
+		if ctx.Err() != nil {
+			t.Fatalf("%s: %v", label, ctx.Err())
+		}
+		t.Fatalf("%s failed after %d attempt(s) (exit %d)\n--- output ---\n%s", label, attempts, code, out)
+	}
+	return out
+}
+
+// retryRun runs run as Retry does, and hands back what the last run reported, with an
+// error once the attempts or ctx are used up, for the caller to judge.
+func retryRun(ctx context.Context, t *testing.T, label string, run func() (code int, output string)) (out string, code, attempts int, err error) {
+	t.Helper()
 	max := RetryAttempts()
 	if max < 1 {
 		max = 1
 	}
-	var out string
-	var code, attempts int
 	notify := func(_ error, _ time.Duration) {
 		t.Logf("retrying %s, attempt %d exited %d", label, attempts, code)
 		t.Logf("--- output ---\n%s", out)
 	}
-	result, err := backoff.Retry(ctx, func() (string, error) {
+	_, err = backoff.Retry(ctx, func() (struct{}, error) {
 		attempts++
 		code, out = run()
 		if code == 0 {
-			return out, nil
+			return struct{}{}, nil
 		}
-		return "", fmt.Errorf("%s: attempt %d exited %d", label, attempts, code)
+		return struct{}{}, fmt.Errorf("%s: attempt %d exited %d", label, attempts, code)
 	},
 		backoff.WithBackOff(&linearAttemptBackOff{}),
 		backoff.WithMaxTries(uint(max)),
@@ -81,11 +93,5 @@ func Retry(ctx context.Context, t *testing.T, label string, run func() (code int
 		backoff.WithMaxElapsedTime(0),
 		backoff.WithNotify(notify),
 	)
-	if err != nil {
-		if ctx.Err() != nil {
-			t.Fatalf("%s: %v", label, ctx.Err())
-		}
-		t.Fatalf("%s failed after %d attempt(s) (exit %d)\n--- output ---\n%s", label, attempts, code, out)
-	}
-	return result
+	return out, code, attempts, err
 }

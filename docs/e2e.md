@@ -10,6 +10,17 @@ from `actions/setup-go`). Locally, the repository dev container reproduces the
 Linux run; Windows hosts use a Docker Compose runner image instead, since dev
 containers cannot host Windows container images (see below).
 
+Each official combination also points `vfox search flutter` at an address that answers 404 for
+the release index, as a mirror that stopped serving Flutter does, and expects the message to name
+that address and `FLUTTER_STORAGE_BASE_URL`.
+
+Before a combination installs through a mirror, the suite asks the mirror for the release index,
+up to three times. A mirror that gives no answer, times out, limits the rate (429) or answers a 5xx
+says nothing about the plugin: the combination is skipped, with a warning on the workflow run. A
+mirror for China can be out of reach of GitHub's runners while it serves China, as CFUG's was on
+2026-12-03 with HTTP 522. Any other answer, such as the 404 of a mirror that stopped serving
+Flutter, fails the combination.
+
 [platforms.md](platforms.md#what-the-tests-cover) summarizes what the suites cover,
 and [development.md](development.md) explains how the plugin works.
 

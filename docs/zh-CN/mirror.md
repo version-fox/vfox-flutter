@@ -13,6 +13,8 @@
 
 最新的镜像列表见 MirrorZ Help 站点：https://help.mirrors.cernet.edu.cn/flutter/ 。
 
+CERNET 的地址把每个请求重定向到某个成员镜像站；当没有一个成员站的 Flutter 副本足够新时，它返回 404，见 [troubleshooting.md](troubleshooting.md#get-version-failed-)。清华大学 TUNA 在 2026-08-09 [移除了它的 Flutter 镜像](https://mirrors.tuna.tsinghua.edu.cn/news/remove-multiple-mirrors/) `https://mirrors.tuna.tsinghua.edu.cn/flutter`。
+
 ## 这个变量的作用
 
 `FLUTTER_STORAGE_BASE_URL` 是 Flutter 自己的变量，有三个地方用到它：

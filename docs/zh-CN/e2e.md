@@ -4,6 +4,10 @@
 
 离线的 Lua hook 测试（`tests/hooks_test.lua`）在 **Test Plugin** 工作流里运行。端到端套件在容器里对着真实的 vfox 运行，覆盖 Linux 和 Windows；每个 `vfox` × `flavor` × `mirror` 的组合都有自己的一次性容器。CI 在标准运行器上原生运行这两套测试（Docker，加上 `actions/setup-go` 提供的 Go）。在本地，仓库的开发容器可以复现 Linux 的运行；Windows 主机改用 Docker Compose 运行器镜像，因为开发容器无法承载 Windows 容器镜像（见下文）。
 
+每个官方版本的组合还会让 `vfox search flutter` 指向一个对发布索引返回 404 的地址（就像一个不再提供 Flutter 的镜像），并要求报错信息写出这个地址和 `FLUTTER_STORAGE_BASE_URL`。
+
+组合通过某个镜像安装之前，套件会先向该镜像请求发布索引，最多三次。镜像没有响应、超时、限流（429）或返回 5xx，都说明不了插件的问题：这个组合会被跳过，并在工作流运行页面上给出警告。面向国内的镜像可能在 GitHub 的运行器上访问不到，在国内却正常，2026-12-03 的 CFUG 就是这样（HTTP 522）。其他的回答，比如已经不提供 Flutter 的镜像返回的 404，会让这个组合失败。
+
 [platforms.md](platforms.md#测试覆盖的范围) 概括了这些套件覆盖什么，[development.md](development.md) 说明了插件如何工作。
 
 ## 开发容器

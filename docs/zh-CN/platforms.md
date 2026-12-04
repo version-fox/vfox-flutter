@@ -76,6 +76,6 @@ Lua 的 hook 测试（`tests/hooks_test.lua`）对每个 pull request 离线运�
 | Linux x64 和 Linux ARM64 | Ubuntu 26.04，用 bash 驱动。另有一个测试用 zsh 和 Homebrew 装的 vfox | 3.47.4 | 最新发布版和 `main` |
 | Windows x64 和 Windows ARM64 | Windows Server 2025 Server Core，用 PowerShell 7 驱动，vfox 主目录放在带空格的路径里 | 3.47.4 | 最新发布版和 `main` |
 
-在 x64 上，这些运行还会针对 OpenHarmony 构建版本 3.41.10-ohos-1.0.0 重复一遍，只对最新的 vfox，还会设置 CFUG 镜像再跑一遍。ARM64 只跑官方构建。每次运行都会安装这个版本、检查漂移警告，并启动 `flutter` 和 `dart`。在 Linux 上，属于 git 检出的安装会放到单独的文件系统上（`storage.sdkPath`）；Linux ARM64 还会拒绝缺少该版本提交的镜像，并且在最新的 vfox 上安装它提供源码安装的最老版本。
+在 x64 上，这些运行还会针对 OpenHarmony 构建版本 3.41.10-ohos-1.0.0 重复一遍，只对最新的 vfox，还会设置 CFUG 镜像再跑一遍；运行器访问不到镜像时，带镜像的运行会被跳过，见 [e2e.md](e2e.md)。ARM64 只跑官方构建。每次运行都会安装这个版本、检查漂移警告，并启动 `flutter` 和 `dart`。在 Linux 上，属于 git 检出的安装会放到单独的文件系统上（`storage.sdkPath`）；Linux ARM64 还会拒绝缺少该版本提交的镜像，并且在最新的 vfox 上安装它提供源码安装的最老版本。
 
 macOS 不在容器测试里，因为容器跑不了它。它的架构选择只由离线测试覆盖。

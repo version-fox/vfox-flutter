@@ -15,6 +15,11 @@ Common mirror values:
 For an up-to-date list of available mirrors, refer to the MirrorZ Help
 site: https://help.mirrors.cernet.edu.cn/flutter/ .
 
+CERNET's address redirects each request to one of its member mirrors, and answers 404 while none
+of them has a recent copy of Flutter, see [troubleshooting.md](troubleshooting.md#get-version-failed-).
+Tsinghua University's TUNA [removed its Flutter mirror](https://mirrors.tuna.tsinghua.edu.cn/news/remove-multiple-mirrors/),
+`https://mirrors.tuna.tsinghua.edu.cn/flutter`, on 2026-08-09.
+
 ## What the variable does
 
 `FLUTTER_STORAGE_BASE_URL` is Flutter's own variable, and it matters in three places:

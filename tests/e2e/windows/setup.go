@@ -54,17 +54,20 @@ func releasesIndex(mirror string) string {
 	return strings.TrimSuffix(mirror, "/") + "/flutter_infra_release/releases/releases_windows.json"
 }
 
-// checkMirrorReachable fails fast when the mirror does not serve the release
-// index. Official flavours download from $FLUTTER_STORAGE_BASE_URL when set.
-func checkMirrorReachable(ctx context.Context, t *testing.T, ctr tc.Container, flavor, mirror string) {
+// checkMirrorReachable asks the mirror of a combination for the release index before
+// anything is installed through it. Both flavours download from $FLUTTER_STORAGE_BASE_URL,
+// the OpenHarmony one its Dart SDK and engine. See common.PreflightMirror.
+func checkMirrorReachable(ctx context.Context, t *testing.T, ctr tc.Container, mirror string) {
 	t.Helper()
-	if flavor != "official" || mirror == "default" {
+	if mirror == "default" {
 		return
 	}
 	index := releasesIndex(mirror)
-	execRetry(ctx, t, ctr, "mirror "+index,
-		fmt.Sprintf("curl.exe -fsSL --max-time 20 -o NUL %s", pwshQuote(index)))
-	t.Logf("PASS mirror %s serves the releases index", mirror)
+	common.PreflightMirror(ctx, t, index, func() (int, string) {
+		code, out := execRun(ctx, t, ctr, fmt.Sprintf(
+			"curl.exe -sS -L --max-time 20 -o NUL -w '%%{http_code}' %s", pwshQuote(index)))
+		return common.CurlStatus(code, out), out
+	})
 }
 
 // withEnv returns box.vars plus extra entries, without mutating the shared
@@ -221,6 +224,22 @@ func checkBogusMirrorRejected(ctx context.Context, t *testing.T, ctr tc.Containe
 		t.Fatalf("bogus mirror install unexpectedly succeeded\n--- output ---\n%s", out)
 	}
 	require.Contains(t, out, "invalid.example.invalid", "bogus mirror error")
+}
+
+// checkMissingIndexReported points `vfox search` at a mirror that answers 404 for the release
+// index: it must fail naming the address it asked and the variable the address comes from.
+func checkMissingIndexReported(ctx context.Context, t *testing.T, ctr tc.Container, box slotBox, flavor string) {
+	t.Helper()
+	if flavor != "official" {
+		return
+	}
+	code, out := execRun(ctx, t, ctr, "vfox search flutter",
+		withEnv(box, "FLUTTER_STORAGE_BASE_URL="+common.MirrorWithoutIndex)...)
+	if code == 0 {
+		t.Fatalf("search through a mirror without the release index unexpectedly succeeded\n--- output ---\n%s", out)
+	}
+	require.Contains(t, out, releasesIndex(common.MirrorWithoutIndex)+" answered with status 404", "missing index error")
+	require.Contains(t, out, "FLUTTER_STORAGE_BASE_URL", "missing index error")
 }
 
 // checkRetriesWait points gitcode.com at the container itself and expects an

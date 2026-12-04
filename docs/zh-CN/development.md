@@ -56,6 +56,7 @@ vfox 加载 `metadata.lua`，在命令需要时调用 hook，并把 `PLUGIN` 和
 - git hook 之类会用 `GIT_DIR` 等变量把某个仓库指给它运行的命令，这些变量的优先级高于 `-C`。设置了它们时，`git.command` 会在自己的命令行上去掉。`git init` 还要求把 ref 存成文件（`init.defaultRefFormat=files`），因为 `Fingerprint` 不靠 git 读它们，而 git 3.0 默认用 reftable。
 - `git` 用的是你的配置，只有 `git.init` 写进检出里的两项设置例外：`core.longpaths=true`，以及 `core.autocrlf=false`，因为全局的 `true` 会让 Flutter 的 shell 脚本带上 CRLF（见 [arm64.md](arm64.md#限制)）。在 Windows 上 `false` 写出的 CRLF 文件和 `true` 一样，因为那里的 `core.eol` 是 native。这是 git 本身的工作方式，我们在 Linux 上用 `core.eol=crlf` 和 Flutter 的 `.gitattributes`（第一条是 `* text=auto`）检查过：两种设置写出的文件同样是 CRLF，`bin/flutter` 则保持 LF。Windows ARM64 的容器测试装的就是这样的检出。`git ls-remote` 和 `git fetch` 会加上 `http.lowSpeedLimit=1000` 和 `http.lowSpeedTime=60`，`GIT_HTTP_LOW_SPEED_LIMIT` 和 `GIT_HTTP_LOW_SPEED_TIME` 可以覆盖它们。
 - 这个分支的发布版本从 gitcode.com 的接口按从旧到新返回，每页 100 个，`lib/ohos.lua` 读完所有页。不是 JSON 数组的回答算作请求失败，缺少 `releases` 和 `current_release` 的索引也一样（`lib/util.lua` 里的 `getReleaseIndex`）。
+- `getReleaseIndex` 的错误信息写出它请求的地址（经过 `shell.redact`），地址来自 `FLUTTER_STORAGE_BASE_URL` 时也会说明：镜像可能不再提供 Flutter，而光有状态码看不出是谁回的。状态码不是 200 时，vfox 的 `http.get` 不返回 `err`。
 - `lib/ohos.lua` 等 gitcode.com 有两种方式。安装构建版本需要发布版本列表，所以尝试五次：间隔 10 秒，遇到 HTTP 429 之后是 30、60、120 和 180 秒。列出它们只是给 `vfox search` 帮个忙，所以 `ohos.list()` 只尝试两次，间隔 2 秒，遇到 HTTP 429 就停，并返回 `nil` 和原因。然后 `Available` 往 stderr 写一行警告，再列出官方版本。
 - `VFOX_FLUTTER_OHOS_REPOSITORY` 替换的是 `lib/ohos.lua` 拉取代码的仓库，不是发布版本接口。提交号仍然来自 gitcode.com，而且必须是哈希值：git 会按它校验拉到的内容，所以另一个仓库换不进别的代码，换成分支名就能换。没有哈希值的发布版本只按标签从 gitcode.com 拉取。相对路径会被拒绝，因为 `git` 在检出目录里运行。普通 URL 原样放上命令行，这样在 Windows 上的 vfox 1.0.12 里也能用；其他的值经过 `shell.quote`。输出里的地址去掉了用户名、密码和查询参数（`shell.redact`），GitHub 镜像的地址也一样。
 - Flutter 从 `HEAD` 上的 git 标签读版本号，从分支读渠道。所以两种检出都给拉到的提交打上以版本命名的标签，源码安装还在以渠道命名的分支上检出。源码安装拉取的是发布索引写明的提交（`Available` 里的 `key`），而不是标签：它是官方压缩包所用的提交，git 按它校验收到的内容，而少数版本的标签指向别的提交，见 [arm64.md](arm64.md#源码安装如何进行)。两者都不加 `origin` 远端：有了远端，Flutter 检查新版本时会执行 `git fetch --tags`，把完整历史拉进浅克隆（2026-12-01 实测超过 400 MB）。
@@ -126,6 +127,7 @@ go run github.com/yuin/gopher-lua/cmd/glua@v1.1.1 tests/hooks_test.lua
 - `Fingerprint` 从文件读提交号，也能顺着 worktree 的 `.git` 文件或在下一层目录里读到；`PreUse` 把名字留给 vfox 0.4.2 及更新的版本、原样还给更老的版本，只在 vfox 1.1.0 之前检查漂移，前缀选中的版本也一样；
 - `Detect` 认识各个管理器的目录结构和变量，跳过 mise 的链接，在 Windows 上按那里的方式列目录；
 - 不是发布索引或发布版本列表的回答会按实报告，OpenHarmony 发布版本的每一页都会读到；
+- 服务器拒绝给出发布索引时，提示会写出地址，设置了镜像时还会写出 `FLUTTER_STORAGE_BASE_URL`，但不带镜像的用户名和密码；
 - 同一个版本在另一个渠道里也有时，渠道取它自己的条目；排在第一个 `v` 版本之后的版本仍然列出；
 - `git` 拿到的远端和 ref 各是一个词，环境变量指向某个仓库时它仍然操作自己的检出；
 - 镜像地址里的密码不会打印出来。
@@ -228,7 +230,7 @@ done
 - **新的命名或选择方式。** 改 `hooks/available.lua`（顺序）或 `hooks/pre_install.lua`（选择），在 `tests/hooks_test.lua` 里加一个用例，并更新 [versions.md](versions.md)、[channels.md](channels.md) 和 [arm64.md](arm64.md) 里描述它的地方。
 - **新平台。** `lib/util.lua` 里的 `getOsTypeAndArch` 列出了支持的 CPU。从 git 安装的平台，要把自己加进 `lib/source.lua` 的 `SOURCE_INSTALL_PLATFORMS`、`OLDEST_NATIVE`，没有 `dart_sdk_arch` 的版本能在上面运行时还要加进 `OLDEST_NATIVE_UNNAMED`。更新 [platforms.md](platforms.md) 和 [arm64.md](arm64.md) 里的表，有运行器的话，还要把它加进容器测试（[e2e.md](e2e.md)）。
 - **新的构建来源**，像 OpenHarmony 那样：在 `lib/` 里加一个列出名字、用 `lib/gitinstall.lua` 计划检出的模块，在 `Available` 和 `PreInstall` 里加一个分支，在 `tests/e2e/common/common.go` 里加一个版本类别（`DefaultFlavours`、`DefaultOhosVersion`），再在 `docs/` 里加一页。
-- **某条提示。** 容器测试断言的是核心报出的漂移（`tests/e2e/linux/verify.go` 和 `tests/e2e/windows/verify.go`）。要把 Lua 和这两个文件一起改，还有 [flutter-upgrade.md](flutter-upgrade.md) 里的文字。
+- **某条提示。** 容器测试断言的是核心报出的漂移（`tests/e2e/linux/verify.go` 和 `tests/e2e/windows/verify.go`）。要把 Lua 和这两个文件一起改，还有 [flutter-upgrade.md](flutter-upgrade.md) 里的文字。它们还断言发布索引返回 404 时的提示（两个 `setup.go` 里的 `checkMissingIndexReported`），[troubleshooting.md](troubleshooting.md#get-version-failed-) 引用了它。
 
 ## 已知缺口
 

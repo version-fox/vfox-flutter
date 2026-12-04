@@ -4,6 +4,10 @@
 
 每个版本改了什么，写成用户能感受到的样子。其余的细节见 GitHub 的发布页面和下面链接的 pull request。最新的发布版是 0.2.7。`main` 领先于它时，多出来的改动列在最前面的“未发布”下，想现在就用上它们，见 [install-from-source.md](install-from-source.md)。
 
+## 未发布
+
+- 读不到 Flutter 的发布索引时，`get version failed:` 会写出请求的地址，地址来自 `FLUTTER_STORAGE_BASE_URL` 时也会说明（[#61](https://github.com/version-fox/vfox-flutter/pull/61)）。对不提供 Flutter 的镜像（比如已经移除的 TUNA 镜像，或 2026-12-03 时的 CERNET 镜像），0.2.7 只显示 `nil (status 404)`。地址里的用户名、密码和查询参数显示为 `***`。见 [troubleshooting.md](troubleshooting.md#get-version-failed-) 和 [mirror.md](mirror.md)。
+
 ## 0.2.7 (2026-12-02)
 
 - Windows：目录名里的 `&` 不会再让插件的命令在那里结束，名字的剩余部分也不会再被当成另一条命令执行。以前的版本只给带空格的路径加引号（[#57](https://github.com/version-fox/vfox-flutter/pull/57)）。现在，只要路径里有可能被 cmd.exe 当成名字以外东西的字符，就加引号，所以 `vfox link --detect flutter` 能找到 `C:\R&D` 这类目录下的 SDK。带 `%`、双引号或控制字符的路径不会放上命令行：`--detect` 跳过它，源码安装打印一条[提示](troubleshooting.md#源码安装linux-arm64-和-windows-arm64)后停下。vfox 1.0.12 及更老的版本无法传递加了引号的路径。
