@@ -32,6 +32,7 @@ local testEnvOverrides = nil
 local HOST_VARIABLES = {
     VFOX_FLUTTER_GITHUB_MIRROR = true,
     VFOX_FLUTTER_OHOS_REPOSITORY = true,
+    HOMEBREW_PREFIX = true,
     GIT_DIR = true,
     GIT_WORK_TREE = true,
     GIT_INDEX_FILE = true,
@@ -55,7 +56,8 @@ end
 local originalOpen = io.open
 rawset(io, "open", function(file, mode)
     local name = tostring(file)
-    for _, root in ipairs({ "/opt/flutter", "/usr/local/flutter", "/opt/homebrew/", "/usr/local/Caskroom/" }) do
+    local roots = { "/opt/flutter", "/usr/local/flutter", "/opt/homebrew/", "/usr/local/Caskroom/", "/home/linuxbrew/" }
+    for _, root in ipairs(roots) do
         if name:sub(1, #root) == root then
             return nil
         end
@@ -1855,6 +1857,64 @@ tests[#tests + 1] = {
         local output = table.concat(printed) .. tostring(unreachedError) .. tostring(fetchError)
         assert(output:find(shown, 1, true), output)
         assert(not output:find("secret", 1, true), output)
+    end,
+}
+
+tests[#tests + 1] = {
+    "Detect finds the cask of Homebrew on Linux, also below HOMEBREW_PREFIX",
+    function()
+        setup("linux", "amd64")
+        dofile("hooks/detect.lua")
+        local base = os.tmpname()
+        os.remove(base)
+        -- The cask keeps the SDK in share/flutter of its prefix, and its Caskroom links it.
+        local function cask(prefix, version)
+            local sdk = prefix .. "/share/flutter"
+            local release = prefix .. "/Caskroom/flutter/" .. version
+            os.execute("mkdir -p '" .. sdk .. "/bin/cache' '" .. release .. "'")
+            for path, text in pairs({
+                ["/bin/flutter"] = "#!/bin/sh\n",
+                ["/bin/cache/flutter.version.json"] = '{"frameworkVersion": "' .. version .. '"}\n',
+            }) do
+                local f = assert(io.open(sdk .. path, "wb"))
+                f:write(text)
+                f:close()
+            end
+            os.execute("ln -s '" .. sdk .. "' '" .. release .. "/flutter'")
+        end
+        cask(base .. "/home/.linuxbrew", "3.47.9")
+        cask(base .. "/brew", "3.50.1")
+        testEnvOverrides = { HOME = base .. "/home", HOMEBREW_PREFIX = base .. "/brew/" }
+        local found = PLUGIN:Detect({}) or {}
+        testEnvOverrides = nil
+        os.execute("rm -rf '" .. base .. "'")
+        local lines = {}
+        for _, info in ipairs(found) do
+            table.insert(lines, info.version .. " " .. info.note .. " " .. info.path:sub(#base + 2))
+        end
+        table.sort(lines)
+        equal(
+            table.concat(lines, "\n"),
+            "3.47.9 Homebrew home/.linuxbrew/Caskroom/flutter/3.47.9/flutter\n"
+                .. "3.50.1 Homebrew brew/Caskroom/flutter/3.50.1/flutter"
+        )
+        -- The default prefix of Linux is listed too, and Windows has no Homebrew.
+        local function listings(osType)
+            return table.concat(
+                commandsOn(osType, "", function()
+                    testEnvOverrides = { HOME = "/home/tester", HOMEBREW_PREFIX = "/home/tester/brew" }
+                    PLUGIN:Detect({})
+                    testEnvOverrides = nil
+                end),
+                "\n"
+            )
+        end
+        local linux = listings("linux")
+        for _, prefix in ipairs({ "/home/tester/brew", "/home/linuxbrew/.linuxbrew", "/home/tester/.linuxbrew" }) do
+            assert(linux:find("'" .. prefix .. "/Caskroom/flutter'", 1, true), prefix .. " is not listed:\n" .. linux)
+        end
+        local windows = listings("windows")
+        assert(not windows:find("Caskroom", 1, true), windows)
     end,
 }
 

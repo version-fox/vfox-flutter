@@ -158,10 +158,23 @@ local function roots()
         table.insert(list, { multi = false, path = path, label = label })
     end
     local hs = homes()
+    -- Homebrew's cask, which installs on macOS and on Linux, keeps one directory per release in its Caskroom,
+    -- with the SDK inside it. HOMEBREW_PREFIX, which `brew shellenv` sets, names a prefix of its own.
+    local function addHomebrew(prefix)
+        addMulti(p(prefix, "Caskroom", "flutter"), "flutter", "Homebrew")
+    end
+    local brew = envDir("HOMEBREW_PREFIX")
+    if brew ~= nil and RUNTIME.osType ~= "windows" then
+        addHomebrew((brew:gsub("/+$", "")))
+    end
     if RUNTIME.osType == "darwin" then
-        -- Homebrew keeps one directory per release, with the SDK inside it.
-        addMulti("/opt/homebrew/Caskroom/flutter", "flutter", "Homebrew")
-        addMulti("/usr/local/Caskroom/flutter", "flutter", "Homebrew")
+        addHomebrew("/opt/homebrew")
+        addHomebrew("/usr/local")
+    elseif RUNTIME.osType == "linux" then
+        addHomebrew("/home/linuxbrew/.linuxbrew")
+        for _, h in ipairs(hs) do
+            addHomebrew(p(h, ".linuxbrew"))
+        end
     end
     -- mise and asdf keep one directory per installed version.
     local mise = envDir("MISE_DATA_DIR")
