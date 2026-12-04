@@ -145,7 +145,7 @@ vfox plugin run . PreInstall --input '{"version":"stable"}' --os darwin --arch a
 
 ### 不下载几个 GB 就试验改动
 
-一个压缩包有 1.6 到 2.3 GB，所以试验解析方面的改动，用一个假镜像更省事：它是真实索引的副本，里面所有的压缩包都换成同一个很小的 SDK。这个 SDK 里有一个 `flutter/bin/flutter` 脚本和一个真正的 git 仓库，所以收据和漂移检查都是真的在运行。请在 Linux 上、仓库根目录里运行。它会把 `HOME` 和 `VFOX_HOME` 设成一个临时目录（vfox 需要这两个都设），所以你真正的 vfox 不会受影响。
+一个压缩包有 1.5 到 2.3 GB，所以试验解析方面的改动，用一个假镜像更省事：它是真实索引的副本，里面所有的压缩包都换成同一个很小的 SDK。这个 SDK 里有一个 `flutter/bin/flutter` 脚本和一个真正的 git 仓库，所以收据和漂移检查都是真的在运行。请在 Linux 上、仓库根目录里运行。它会把 `HOME` 和 `VFOX_HOME` 设成一个临时目录（vfox 需要这两个都设），所以你真正的 vfox 不会受影响。
 
 ```bash
 work=$(mktemp -d)
@@ -198,11 +198,11 @@ vfox add flutter --source "$work/flutter.zip"
 vfox search flutter
 vfox install flutter@stable
 eval "$(vfox activate bash)"
-vfox use --global flutter@3.47.7
+vfox use --global flutter@3.50.1
 flutter
 ```
 
-用 `kill "$server"` 停掉服务，不要用带着它命令行的 `pkill -f`，那样会把你自己的 Shell 也匹配进去。要试验下一个改动，就在仓库里改插件，重复上面的 `zip` 那一行，再在重新 `vfox add` 之前执行 `vfox remove -y flutter`。`vfox search` 列出版本时，插件会向 gitcode.com 要 OpenHarmony 的发布版本，gitcode.com 无法访问时只会花两次尝试和一条警告。真实的索引在 2026-10-21 时 `stable` 是 `3.47.7`；以 `vfox install flutter@stable` 打印出的版本为准。
+用 `kill "$server"` 停掉服务，不要用带着它命令行的 `pkill -f`，那样会把你自己的 Shell 也匹配进去。要试验下一个改动，就在仓库里改插件，重复上面的 `zip` 那一行，再在重新 `vfox add` 之前执行 `vfox remove -y flutter`。`vfox search` 列出版本时，插件会向 gitcode.com 要 OpenHarmony 的发布版本，gitcode.com 无法访问时只会花两次尝试和一条警告。真实的索引在 2026-12-04 时 `stable` 是 `3.50.1`；以 `vfox install flutter@stable` 打印出的版本为准。
 
 ### 刷新 Dart SDK 表
 
@@ -242,7 +242,7 @@ done
 
 ## 发布
 
-维护者在默认分支上执行 **Actions → Plugin → Run workflow**，填入不带 `v` 的版本号。共享工作流做了什么，见 [README](../../README_CN.md#发布这个插件)。之后 [vfox-plugins](https://github.com/version-fox/vfox-plugins) 里的 `plugins/flutter.json` 会显示 `vfox add flutter` 提供的版本。这比发布晚几个小时：0.2.4 晚了 2 小时 28 分钟，0.2.5 晚了 2 小时 20 分钟，0.2.6 晚了 5 小时。然后把文档更新到位，两种语言都要：把 [changes.md](changes.md) 里“未发布”下的条目挪到新版本下面，标上发布当天的日期，在它的第一段里把新版本写成最新的发布版，并去掉其他页面里的“未发布”标记，见[编写文档](#编写文档)。
+维护者在默认分支上执行 **Actions → Plugin → Run workflow**，填入不带 `v` 的版本号。共享工作流做了什么，见 [README](../../README_CN.md#发布这个插件)。之后 [vfox-plugins](https://github.com/version-fox/vfox-plugins) 里的 `plugins/flutter.json` 会显示 `vfox add flutter` 提供的版本。这比发布晚几个小时：0.2.5 晚了 2 小时 20 分钟，0.2.6 晚了 5 小时，0.2.7 晚了 11 小时。然后把文档更新到位，两种语言都要：把 [changes.md](changes.md) 里“未发布”下的条目挪到新版本下面，标上发布当天的日期，在它的第一段里把新版本写成最新的发布版，并去掉其他页面里的“未发布”标记，见[编写文档](#编写文档)。
 
 ## 编写文档
 

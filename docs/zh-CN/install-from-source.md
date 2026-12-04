@@ -54,7 +54,7 @@ dart --version
 
 `vfox add` 会拒绝，并报 `plugin named flutter already exists`。你可以替换原有的插件，也可以把源码构建的版本另起个名字，与原插件并存。
 
-替换要先执行 `vfox remove flutter`，它会连同通过这个插件装的 Flutter SDK 一起删掉，vfox 会在确认之前先说 `Removing this plugin will remove the installed sdk along with the plugin.`。之后需要重新安装这些 SDK。光是一个压缩包就有 1.6 到 2.3 GB，所以这是代价最高的办法。
+替换要先执行 `vfox remove flutter`，它会连同通过这个插件装的 Flutter SDK 一起删掉，vfox 会在确认之前先说 `Removing this plugin will remove the installed sdk along with the plugin.`。之后需要重新安装这些 SDK。光是一个压缩包就有 1.5 到 2.3 GB，所以这是代价最高的办法。
 
 想两个都留着，就给新的起个别名：
 

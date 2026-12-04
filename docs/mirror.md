@@ -40,7 +40,7 @@ A trailing slash is removed, so `https://storage.flutter-io.cn/` works, and an e
 counts as unset. A mirror has to keep Google's layout under `flutter_infra_release/` and
 answer for the index and the archives. The mirror's index is the list of what you can
 install: a release it has not copied yet is missing, and `stable` points where its copy
-says. On 2026-10-21 Google, CFUG and CERNET served the same index.
+says. On 2026-12-04 Google and CFUG served the same releases.
 
 To check a mirror before you use it, ask it for the index of your system:
 

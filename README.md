@@ -68,7 +68,7 @@ and going back; trying a beta; a mirror in China; scripts and IDEs; and ARM64 ma
 ## Versions and names
 
 A version is a release as `vfox search flutter` prints it: `3.47.4`, or a beta such as
-`3.50.0-0.1.pre`. `-x64` or `-arm64` after it asks for that architecture instead of the
+`3.51.0-0.3.pre`. `-x64` or `-arm64` after it asks for that architecture instead of the
 machine's, and `stable` and `beta` stand for the release the channel points to. `vfox install`
 matches versions whole, so `flutter@3.47` does not install the newest 3.47.x. `vfox use`,
 `vfox uninstall` and `vfox exec` take the name that is installed, as `vfox list flutter` shows it.
@@ -80,7 +80,7 @@ list.
 ## Channels
 
 `vfox install flutter@stable` and `flutter@beta` install the release the channel points to today,
-and name the install after that release (`3.47.7`), so `vfox use flutter@stable` fails: use the
+and name the install after that release (`3.50.1`), so `vfox use flutter@stable` fails: use the
 version. Flutter retired the `dev` channel. See [docs/channels.md](docs/channels.md) for details.
 
 ## Platforms

@@ -2,7 +2,7 @@
 
 [中文](use-cases.md) | [English](../use-cases.md)
 
-下面按你可能遇到的场景，讲这个插件用在哪些地方。每个场景都给出用插件的命令，在有助于理解的地方说明手动做同样的事要怎么做，并链接到有详细说明的那一页。命令是 2026-11-03 在 Ubuntu 26.04.1（x64）的 Bash 里，用 vfox 1.0.13 和插件 0.2.5 运行的，当时 Flutter 发布索引里的 `stable` 是 `3.47.9`，`beta` 是 `3.50.0-0.3.pre`。vfox 自己的行为（Shell 钩子、作用域、`vfox install --all`）按 1.0.13 的实际表现来写，其他版本可能不同。
+下面按你可能遇到的场景，讲这个插件用在哪些地方。每个场景都给出用插件的命令，在有助于理解的地方说明手动做同样的事要怎么做，并链接到有详细说明的那一页。命令是 2026-12-04 在 Ubuntu 26.04.1（x64）的 Bash 里，用 vfox 1.1.0 和插件 0.2.8 运行的，当时 Flutter 发布索引里的 `stable` 是 `3.50.1`，`beta` 是 `3.51.0-0.3.pre`。vfox 自己的行为（Shell 钩子、作用域、`vfox install --all`）按 1.1.0 的实际表现来写，其他版本可能不同。
 
 ## 一台新机器
 
@@ -64,7 +64,7 @@ vfox use --global flutter@3.47.4
 command -v flutter
 ```
 
-`command -v flutter` 打印的是 `~/.vfox/sdks/flutter/bin/flutter`，其中的主目录会展开成完整路径。vfox 把自己的目录放在 `PATH` 里旧目录的前面，不管 `PATH` 那一行在 `~/.bashrc` 里是在钩子之前还是之后，所以不用改别的，新的 Flutter 就会运行。要收拾旧的，先找到旧的那一行：
+`command -v flutter` 打印的是 `~/.vfox/sdks/flutter/bin/flutter`，其中的主目录会展开成完整路径：vfox 把自己的目录放在 `PATH` 里旧目录的前面。旧的 `PATH` 那一行在 `~/.bashrc` 里位于钩子之前时（手动装过 Flutter 之后再加钩子就是这样），新开的终端也一样。如果那一行在钩子之后，新终端里旧的 Flutter 就会排到前面，`vfox doctor` 会报 `path.shadowed`。无论哪种情况，旧的那一行现在都可以删掉了。要收拾旧的，先找到它：
 
 ```bash
 grep -n 'develop/flutter/bin' ~/.bashrc
@@ -118,15 +118,15 @@ vfox install --all
 vfox use --project flutter@3.44.0
 ```
 
-`vfox install --all` 会安装 `.vfox.toml` 里列出的版本，装之前会先问一下（加 `--yes` 就不问了）。它不会选中这些版本，选中是 `vfox use --project` 的事，版本号取自 `.vfox.toml`，它写出来的 `.vfox.toml` 和原来一样，所以 git 里没有新的改动可提交。`vfox add flutter` 要放在前面，因为在没有插件的机器上，`vfox install --all` 只会把插件加上，SDK 要等下一次。
+`vfox install --all` 会安装 `.vfox.toml` 里列出的版本，装之前会先问一下（加 `--yes` 就不问了）。在 vfox 1.1.0 上，到下一个提示符时就会按 `.vfox.toml` 选中它们。vfox 1.0.13 则要等执行 `vfox use --project`（版本号取自 `.vfox.toml`）才选中，它写出来的 `.vfox.toml` 和原来一样，所以 git 里没有新的改动可提交。`vfox add flutter` 要放在前面，因为在没有插件的机器上，`vfox install --all` 只会把插件加上，SDK 要等下一次。
 
 ## 升级与回退
 
-新的 Flutter 装在旧的旁边，你选中它之前什么都不会变。`vfox install flutter@stable` 安装的是 stable 渠道当前指向的版本（2026-11-03 是 `3.47.9`）：
+新的 Flutter 装在旧的旁边，你选中它之前什么都不会变。`vfox install flutter@stable` 安装的是 stable 渠道当前指向的版本（2026-12-04 是 `3.50.1`）：
 
 ```bash
 vfox install flutter@stable
-vfox use --global flutter@3.47.9
+vfox use --global flutter@3.50.1
 ```
 
 如果新版本弄坏了什么，旧的还装着：
@@ -135,16 +135,16 @@ vfox use --global flutter@3.47.9
 vfox use --global flutter@3.47.4
 ```
 
-`vfox uninstall flutter@3.47.9` 会删掉你不想要的那个版本，而且只删它的目录。`flutter upgrade` 则是就地改动 SDK，vfox 看不到，这时 `vfox list flutter` 说的就不再是实际运行的那个版本了，见 [flutter-upgrade.md](flutter-upgrade.md)。所以 Flutter 打出的那个建议执行 `flutter upgrade` 的 "A new version of Flutter is available!" 提示框可以不理会：`vfox install flutter@stable` 就是升级，见 [troubleshooting.md](troubleshooting.md#看起来不对但其实正常的现象)。
+`vfox uninstall flutter@3.50.1` 会删掉你不想要的那个版本，而且只删它的目录。`flutter upgrade` 则是就地改动 SDK，vfox 看不到，这时 `vfox list flutter` 说的就不再是实际运行的那个版本了，见 [flutter-upgrade.md](flutter-upgrade.md)。所以 Flutter 打出的那个建议执行 `flutter upgrade` 的 "A new version of Flutter is available!" 提示框可以不理会：`vfox install flutter@stable` 就是升级，见 [troubleshooting.md](troubleshooting.md#看起来不对但其实正常的现象)。
 
 ## 在一个终端里试用 beta
 
 ```bash
 vfox install flutter@beta
-vfox use --session flutter@3.50.0-0.3.pre
+vfox use --session flutter@3.51.0-0.3.pre
 ```
 
-会话级的选择只对这个终端有效。其他终端保持原来的版本，新开的终端也没有 beta。beta 一直装着，直到你执行 `vfox uninstall flutter@3.50.0-0.3.pre`。`flutter@beta` 会换成它指向的版本（2026-11-03 是 `3.50.0-0.3.pre`），`vfox use` 要写的是这个名字，见 [channels.md](channels.md#用版本号不要用渠道名)。
+会话级的选择只对这个终端有效。其他终端保持原来的版本，新开的终端也没有 beta。beta 一直装着，直到你执行 `vfox uninstall flutter@3.51.0-0.3.pre`。`flutter@beta` 会换成它指向的版本（2026-12-04 是 `3.51.0-0.3.pre`），`vfox use` 要写的是这个名字，见 [channels.md](channels.md#用版本号不要用渠道名)。
 
 ## 镜像
 
