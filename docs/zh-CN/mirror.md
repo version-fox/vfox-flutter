@@ -34,7 +34,7 @@ curl --fail --silent --show-error --location --output /dev/null \
   https://storage.flutter-io.cn/flutter_infra_release/releases/releases_linux.json
 ```
 
-测试套件在通过 `https://storage.flutter-io.cn` 安装之前，也会先发同样的请求。另外，[一个工作流](e2e.md#镜像)每天向上表中的每个镜像请求各系统的索引，以及它的 stable 版本的压缩包。
+测试套件在通过 `https://storage.flutter-io.cn` 安装之前，也会先发同样的请求。
 
 ## 哪种安装用哪个镜像
 

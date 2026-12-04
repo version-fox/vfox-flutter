@@ -21,11 +21,11 @@ lib/manifest.lua          the Fingerprint HEAD reader, the legacy `.vfox-manifes
 lib/detect_sdk.lua        the well-known install locations and SDK identification for Detect
 lib/shell.lua             a path as one word of a command line, and directory listings
 tests/hooks_test.lua      offline hook tests
-tests/e2e/                container tests, and the daily check of the documented mirrors, see e2e.md
+tests/e2e/                container tests, see e2e.md
 Injection.lua             type hints for what vfox injects, never loaded
 .luarc.json, stylua.toml  Lua language server and formatter settings (Lua 5.1, 120 columns, 4 spaces)
 .devcontainer/            the Linux development container, see e2e.md
-.github/workflows/        lint, license headers, hook tests, e2e, the mirror check, and the release workflow
+.github/workflows/        lint, license headers, hook tests, e2e, and the release workflow
 ```
 
 vfox loads `metadata.lua`, calls a hook when a command needs it, and puts `PLUGIN` and `RUNTIME` (`osType`, `archType`, `version`) in scope. `osType` and `archType` are Go's `GOOS` and `GOARCH` of the vfox binary. The hooks run in gopher-lua, a Lua 5.1 interpreter written in Go, with vfox's `http` and `json` modules. Files in `lib` are loaded with `require`, and `lib/util.lua` defines globals.

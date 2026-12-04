@@ -21,11 +21,11 @@ lib/manifest.lua          Fingerprint 的 HEAD 读取、旧的 `.vfox-manifest`�
 lib/detect_sdk.lua        给 Detect 用的知名安装位置和 SDK 判定
 lib/shell.lua             把路径写成命令行上的一个词，以及列目录
 tests/hooks_test.lua      离线的 hook 测试
-tests/e2e/                容器测试，以及对文档所列镜像的每日检查，见 e2e.md
+tests/e2e/                容器测试，见 e2e.md
 Injection.lua             vfox 注入内容的类型提示，从不加载
 .luarc.json, stylua.toml  Lua 语言服务器和格式化工具的设置（Lua 5.1，120 列，4 个空格）
 .devcontainer/            Linux 开发容器，见 e2e.md
-.github/workflows/        lint、许可证头、hook 测试、e2e、镜像检查和发布工作流
+.github/workflows/        lint、许可证头、hook 测试、e2e 和发布工作流
 ```
 
 vfox 加载 `metadata.lua`，在命令需要时调用 hook，并把 `PLUGIN` 和 `RUNTIME`（`osType`、`archType`、`version`）放进作用域。`osType` 和 `archType` 是 vfox 二进制的 Go `GOOS` 和 `GOARCH`。这些 hook 运行在 gopher-lua 里，这是一个用 Go 写的 Lua 5.1 解释器，带有 vfox 的 `http` 和 `json` 模块。`lib` 里的文件用 `require` 加载，`lib/util.lua` 定义的是全局变量。

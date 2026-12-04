@@ -55,8 +55,7 @@ curl --fail --silent --show-error --location --output /dev/null \
 ```
 
 The test suite runs the same request against `https://storage.flutter-io.cn` before it
-installs through it. Every day, [a workflow](e2e.md#mirrors) asks each mirror of the table
-above for the index of every system and for the archive of its stable release.
+installs through it.
 
 ## Which installs use which mirror
 

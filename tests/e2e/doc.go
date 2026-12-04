@@ -24,9 +24,7 @@
 //     through the repository dev container (.devcontainer/, see docs/e2e.md);
 //   - windows: the Windows container suite (pwsh-driven), run natively in CI
 //     and locally via tests/e2e/windows/compose.amd64.yaml (amd64) or
-//     tests/e2e/windows/compose.arm64.yaml (arm64) as `go test ./windows/`;
-//   - mirrors: asks the mirrors that docs/mirror.md lists for the release index
-//     and the stable archive, run every day in CI as `go test ./mirrors`.
+//     tests/e2e/windows/compose.arm64.yaml (arm64) as `go test ./windows/`.
 //
 // Pure unit tests without containers (matrix expansion and friends) run from
 // the module root:
