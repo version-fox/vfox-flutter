@@ -172,7 +172,7 @@ func runOne(t *testing.T, ctx context.Context, image, platform string, c common.
 
 	// Source installs, which Linux ARM64 gets, and OpenHarmony builds are git checkouts.
 	gitCheckout := flavor == "ohos" || machine == "aarch64"
-	checkMirrorReachable(ctx, t, ctr, flavor, mirror)
+	checkMirrorReachable(ctx, t, ctr, mirror)
 	setupVfox(ctx, t, ctr, c.Vfox)
 	if gitCheckout {
 		moveSdks(ctx, t, ctr)

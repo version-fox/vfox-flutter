@@ -31,17 +31,20 @@ func releasesIndex(mirror string) string {
 	return strings.TrimSuffix(mirror, "/") + "/flutter_infra_release/releases/releases_linux.json"
 }
 
-// checkMirrorReachable fails fast when the mirror does not serve the release
-// index. Official flavours download from $FLUTTER_STORAGE_BASE_URL when set.
-func checkMirrorReachable(ctx context.Context, t *testing.T, ctr tc.Container, flavor, mirror string) {
+// checkMirrorReachable asks the mirror of a combination for the release index before
+// anything is installed through it. Both flavours download from $FLUTTER_STORAGE_BASE_URL,
+// the OpenHarmony one its Dart SDK and engine. See common.PreflightMirror.
+func checkMirrorReachable(ctx context.Context, t *testing.T, ctr tc.Container, mirror string) {
 	t.Helper()
-	if flavor != "official" || mirror == "default" {
+	if mirror == "default" {
 		return
 	}
 	index := releasesIndex(mirror)
-	execRetry(ctx, t, ctr, "mirror "+index,
-		fmt.Sprintf("curl --fail --silent --show-error --location --max-time 20 --output /dev/null %q", index))
-	t.Logf("PASS mirror %s serves the releases index", mirror)
+	common.PreflightMirror(ctx, t, index, func() (int, string) {
+		code, out := execRun(ctx, t, ctr, fmt.Sprintf(
+			"curl --silent --show-error --location --max-time 20 --output /dev/null --write-out '%%{http_code}' %q", index))
+		return common.CurlStatus(code, out), out
+	})
 }
 
 // setupVfox installs vfox (release, or builds main with the in-image Go

@@ -202,7 +202,7 @@ func runOne(t *testing.T, ctx context.Context, image, platform string, c common.
 	t.Logf("=== vfox %s, flutter %s, %s, mirror %s, %s ===", c.Vfox, version, flavor, mirror, procArch)
 
 	box := setupSlotEnv(ctx, t, ctr, c.Slug())
-	checkMirrorReachable(ctx, t, ctr, flavor, mirror)
+	checkMirrorReachable(ctx, t, ctr, mirror)
 	setupVfox(ctx, t, ctr, box, c.Vfox)
 	verifyDetect(ctx, t, ctr, box)
 	checkBogusMirrorRejected(ctx, t, ctr, box, flavor, version)
