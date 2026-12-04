@@ -63,7 +63,8 @@ func PreflightMirror(ctx context.Context, t *testing.T, index string, ask func()
 		t.Fatalf("mirror %s: %v", index, ctx.Err())
 	case MirrorUnavailable(status):
 		reason := fmt.Sprintf("mirror %s could not be asked in %d attempt(s): %s", index, attempts, answer)
-		_, _ = fmt.Fprintf(warnings, "::warning title=Mirror unavailable, combination skipped::%s: %s\n", t.Name(), reason)
+		// GitHub separates the properties of a command with commas: the title has none.
+		_, _ = fmt.Fprintf(warnings, "::warning title=Combination skipped for an unavailable mirror::%s: %s\n", t.Name(), reason)
 		t.Skip(reason)
 	default:
 		t.Fatalf("mirror %s does not serve the releases index: %s in %d attempt(s)\n--- output ---\n%s",

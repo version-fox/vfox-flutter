@@ -81,7 +81,7 @@ func TestPreflightMirrorSkipsAMirrorItCannotAsk(t *testing.T) {
 	if !skipped {
 		t.Fatal("the combination was not skipped")
 	}
-	want := "::warning title=Mirror unavailable, combination skipped::TestPreflightMirrorSkipsAMirrorItCannotAsk/522: " +
+	want := "::warning title=Combination skipped for an unavailable mirror::TestPreflightMirrorSkipsAMirrorItCannotAsk/522: " +
 		"mirror https://mirror.example/index.json could not be asked in 1 attempt(s): HTTP 522\n"
 	if got := written.String(); got != want {
 		t.Fatalf("warning = %q, want %q", got, want)
