@@ -46,7 +46,7 @@ vfox use --global flutter@3.47.4
 directories of mise and asdf, FVM's versions, a few manual-install locations)
 and links what it finds, under the name of the release each SDK records. What
 is already installed or linked is skipped, with the reason. It also looks
-where `XDG_DATA_HOME` (mise), `FVM_CACHE_PATH` and `FVM_HOME` move those
+where `HOMEBREW_PREFIX` (Homebrew), `XDG_DATA_HOME` (mise), `FVM_CACHE_PATH` and `FVM_HOME` move those
 directories, takes only the versions mise installed and not links such as
 `latest`, and finds SDKs of Flutter 3.38.0 and newer, which have no root
 `version` file. Anything elsewhere is for the manual form, with the directory

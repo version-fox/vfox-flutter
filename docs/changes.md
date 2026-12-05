@@ -4,6 +4,10 @@
 
 What changed in each release, as a user notices it. GitHub's release pages and the pull requests linked below have the rest. The newest release is 0.2.8. When `main` is ahead of it, the changes it has are listed first, under "Unreleased", and [install-from-source.md](install-from-source.md) gets you those now.
 
+## Unreleased
+
+- `vfox link --detect flutter` finds a Flutter that Homebrew's `flutter` cask installed on Linux, and one in the prefix that `HOMEBREW_PREFIX` names, on macOS too ([#64](https://github.com/version-fox/vfox-flutter/pull/64)). Release 0.2.8 looks at Homebrew only on macOS, in `/opt/homebrew` and `/usr/local`.
+
 ## 0.2.8 (2026-12-04)
 
 - When Flutter's release index cannot be read, `get version failed:` names the address that was asked, and says when it comes from `FLUTTER_STORAGE_BASE_URL` ([#61](https://github.com/version-fox/vfox-flutter/pull/61)). Release 0.2.7 says only `nil (status 404)` for a mirror that does not serve Flutter, such as TUNA's, which has been removed, or CERNET's on 2026-12-03. A user name, a password and a query in the address are shown as `***`. See [troubleshooting.md](troubleshooting.md#get-version-failed-) and [mirror.md](mirror.md).
