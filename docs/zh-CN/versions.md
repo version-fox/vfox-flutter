@@ -20,7 +20,7 @@ vfox install flutter@3.41.10-ohos-1.0.0  # OpenHarmony 构建版本
 
 | 名称 | 含义 |
 | --- | --- |
-| `3.50.1` | 稳定版 |
+| `3.50.2` | 稳定版 |
 | `3.51.0-0.3.pre` | beta 版。Flutter 的预发布版本都以 `.pre` 结尾 |
 | `3.47.4-x64`、`3.47.4-arm64` | 同一个版本的 x64 或 arm64 构建，见 [arm64.md](arm64.md) |
 | `1.22.6` | Flutter 索引没有标架构的老版本，是 x64 构建。ARM64 机器把它列为 `1.22.6-x64`，见 [arm64.md](arm64.md#没有架构元数据的发布版本) |
@@ -41,20 +41,20 @@ vfox install flutter@3.41.10-ohos-1.0.0  # OpenHarmony 构建版本
 - 安装一个已经存在的名字，会打印 `flutter@3.47.4 is already installed`，不会下载任何东西。
 - 安装官方版本不会访问 gitcode.com。列出版本才会：`vfox search` 和 `vfox install` 的 `latest` 会去问它有哪些 OpenHarmony 版本，最多两次，问不到时会提示，见 [troubleshooting.md](troubleshooting.md#gitcodecom-被限流)。
 
-压缩包很大：2026-12-04 的 3.50.1，Linux x64 是 1.5 GB，Windows x64 是 1.9 GB，macOS 是 2.1 GB。第一次运行 `flutter` 还会再下载东西，见 [troubleshooting.md](troubleshooting.md#看起来不对但其实正常的现象)。
+压缩包很大：2026-12-05 的 3.50.2，Linux x64 是 1.5 GB，Windows x64 是 1.9 GB，macOS 是 2.1 GB。第一次运行 `flutter` 还会再下载东西，见 [troubleshooting.md](troubleshooting.md#看起来不对但其实正常的现象)。
 
 ## 已安装的名称
 
-插件按你请求的版本给安装命名，只有你写了架构后缀才会带后缀。下面是 Linux x64 在 2026-12-04 的结果；渠道和 `latest` 会换成它们代表的那个版本：
+插件按你请求的版本给安装命名，只有你写了架构后缀才会带后缀。下面是 Linux x64 在 2026-12-05 的结果；渠道和 `latest` 会换成它们代表的那个版本：
 
 | 你执行 | 已安装的名称 |
 | --- | --- |
 | `vfox install flutter@3.47.4` | `3.47.4` |
 | `vfox install flutter@3.47.4-x64` | `3.47.4-x64` |
-| `vfox install flutter@stable` | `3.50.1` |
-| `vfox install flutter@stable-x64` | `3.50.1-x64` |
+| `vfox install flutter@stable` | `3.50.2` |
+| `vfox install flutter@stable-x64` | `3.50.2-x64` |
 | `vfox install flutter@beta` | `3.51.0-0.3.pre` |
-| `vfox install flutter@latest` | `3.50.1-x64`，即 `vfox search flutter` 的第一行，见[搜索](#搜索) |
+| `vfox install flutter@latest` | `3.50.2-x64`，即 `vfox search flutter` 的第一行，见[搜索](#搜索) |
 | `vfox install flutter@3.41.10-ohos-1.0.0` | `3.41.10-ohos-1.0.0` |
 
 `vfox list flutter` 显示的就是这些名字，`vfox use` 和 `vfox uninstall` 要写的也是它们：
@@ -86,7 +86,7 @@ vfox uninstall flutter@3.47.4-x64
 | `vfox use flutter@3.47.4-x64` | 选中 `3.47.4-x64` |
 | `vfox use flutter@3.47` | 选中一个以 `3.47.` 开头的已安装名字，见下文 |
 | `vfox use flutter@stable` | `flutter@stable is not installed`，见 [channels.md](channels.md) |
-| `vfox use flutter@latest` | 选中 `vfox search flutter` 列出的第一个名字，比如 `3.50.1-x64`；没装它就以 `flutter@3.50.1-x64 is not installed` 失败 |
+| `vfox use flutter@latest` | 选中 `vfox search flutter` 列出的第一个名字，比如 `3.50.2-x64`；没装它就以 `flutter@3.50.2-x64 is not installed` 失败 |
 
 vfox 从 0.4.2 起会补全名字，更老的版本只接受完整的名字。名字的开头部分以点号为界，所以 `flutter@3.47.4` 不会选中已安装的 `3.47.4-x64`。有几个名字符合时，vfox 按它自己的顺序取第一个：它比较点号之间的数字，`4-x64` 这样的段按 0 算。装了 `3.47.1` 和 `3.47.4-x64` 时，`flutter@3.47` 选中 `3.47.1`；装了 `3.47.0` 和 `3.47.0-0.4.pre` 时，选中的是预发布版本。在意选到哪个时，就写完整的名字。
 
@@ -115,8 +115,8 @@ vfox exec flutter@3.47.4 -- flutter --version
 ```
 $ vfox search flutter
 Available versions:
+ - 3.50.2-x64 (stable) [dart 3.14.2]
  - 3.50.1-x64 (stable) [dart 3.14.0]
- - 3.50.0-x64 (stable) [dart 3.14.0]
  ...
  - 1.17.0 (stable) [dart ]
  - 3.51.0-0.3.pre-x64 (beta) [dart 3.15.0 (build 3.15.0-118.1.beta)]
@@ -145,11 +145,11 @@ Available versions:
 
 ```
 $ vfox install flutter@latest
-Using latest version: 3.50.1-x64
+Using latest version: 3.50.2-x64
 ```
 
 `latest` 会保持在本机架构上，原因见 [arm64.md](arm64.md)，而且永远不会选中 OpenHarmony 构建版本。
 
 有些版本会出现不止一次。它们在 Flutter 的索引里就不止一条：有的是从一个渠道晋升到另一个渠道，每个渠道各有一个压缩包（`2.13.0-0.1.pre` 在 beta 和 dev 里都有），这几行装出来的名字相同。有的是版本重新发布过，同一个压缩包对应两个校验和，插件只列其中最新的那条，也就是校验和与文件相符的那条（Flutter 重新发布过的有 `3.13.3`、`3.9.0-0.1.pre` 和 `3.17.0-0.0.pre` 这三个），见 [troubleshooting.md](troubleshooting.md#checksum-error)。
 
-列表有多长取决于机器。2026-12-04 时 Linux x64 上有 483 行（453 个官方版本和 30 个 OpenHarmony 构建版本），macOS 是 755 行（725 和 30，两种架构都在），Windows x64 是 481 行，Linux ARM64 和 Windows ARM64 分别是 823 行和 528 行，它们多出来的 340 个和 47 个是源码安装。列表比这短得多，说明插件有一部分数据来源没读到，见 [troubleshooting.md](troubleshooting.md#网络)。
+列表有多长取决于机器。2026-12-05 时 Linux x64 上有 484 行（454 个官方版本和 30 个 OpenHarmony 构建版本），macOS 是 757 行（727 和 30，两种架构都在），Windows x64 是 482 行，Linux ARM64 和 Windows ARM64 分别是 825 行和 530 行，它们多出来的 341 个和 48 个是源码安装。列表比这短得多，说明插件有一部分数据来源没读到，见 [troubleshooting.md](troubleshooting.md#网络)。

@@ -73,7 +73,7 @@ macOS 的发布索引里不管是哪种 Mac 都带 arm64 构建，所以在 Inte
 
 ## 源码安装如何进行
 
-Linux ARM64 和 Windows ARM64 会为能用原生 Dart SDK 运行的版本列出一个 `-arm64` 源码安装，数据取自同一份发布索引，见[能原生运行的发布版本](#能原生运行的发布版本)。2026-12-04 时列表里 Linux 上有 340 个（其中 42 行属于 37 个没有架构元数据的版本），Windows 上有 47 个。安装其中一个的过程是：
+Linux ARM64 和 Windows ARM64 会为能用原生 Dart SDK 运行的版本列出一个 `-arm64` 源码安装，数据取自同一份发布索引，见[能原生运行的发布版本](#能原生运行的发布版本)。2026-12-05 时列表里 Linux 上有 341 个（其中 42 行属于 37 个没有架构元数据的版本），Windows 上有 48 个。安装其中一个的过程是：
 
 1. 插件先向仓库请求它的 ref（`git ls-remote`，最多三次），这样连不上仓库的安装会在 vfox 改动任何东西之前停下，比如 `vfox install --reinstall` 要替换掉的版本。
 2. vfox 建好安装目录，插件在里面执行 `git init`，并设置 `core.longpaths=true` 和 `core.autocrlf=false`。

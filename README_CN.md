@@ -50,7 +50,7 @@ dart --version
 
 ## 渠道
 
-`vfox install flutter@stable` 和 `flutter@beta` 安装该渠道当前指向的版本，并按那个版本命名（`3.50.1`），所以 `vfox use flutter@stable` 会失败：要写版本号。Flutter 已经废弃 `dev` 渠道。详见 [docs/zh-CN/channels.md](docs/zh-CN/channels.md)。
+`vfox install flutter@stable` 和 `flutter@beta` 安装该渠道当前指向的版本，并按那个版本命名（`3.50.2`），所以 `vfox use flutter@stable` 会失败：要写版本号。Flutter 已经废弃 `dev` 渠道。详见 [docs/zh-CN/channels.md](docs/zh-CN/channels.md)。
 
 ## 平台
 

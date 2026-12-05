@@ -80,7 +80,7 @@ list.
 ## Channels
 
 `vfox install flutter@stable` and `flutter@beta` install the release the channel points to today,
-and name the install after that release (`3.50.1`), so `vfox use flutter@stable` fails: use the
+and name the install after that release (`3.50.2`), so `vfox use flutter@stable` fails: use the
 version. Flutter retired the `dev` channel. See [docs/channels.md](docs/channels.md) for details.
 
 ## Platforms

@@ -109,8 +109,8 @@ native build, and the plugin's tests do not run it.
 
 Linux ARM64 and Windows ARM64 list a `-arm64` source install for the releases that run with a
 native Dart SDK, taken from the same release index, see
-[Releases that run natively](#releases-that-run-natively). On 2026-12-04 the list had 340 of
-them on Linux, 42 of its lines for the 37 releases without architecture metadata, and 47 on
+[Releases that run natively](#releases-that-run-natively). On 2026-12-05 the list had 341 of
+them on Linux, 42 of its lines for the 37 releases without architecture metadata, and 48 on
 Windows. Installing one:
 
 1. The plugin asks the repository for its refs (`git ls-remote`, up to three times), so that
