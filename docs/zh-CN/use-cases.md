@@ -2,7 +2,7 @@
 
 [中文](use-cases.md) | [English](../use-cases.md)
 
-下面按你可能遇到的场景，讲这个插件用在哪些地方。每个场景都给出用插件的命令，在有助于理解的地方说明手动做同样的事要怎么做，并链接到有详细说明的那一页。命令是 2026-12-04 在 Ubuntu 26.04.1（x64）的 Bash 里，用 vfox 1.1.0 和插件 0.2.8 运行的，当时 Flutter 发布索引里的 `stable` 是 `3.50.1`，`beta` 是 `3.51.0-0.3.pre`。vfox 自己的行为（Shell 钩子、作用域、`vfox install --all`）按 1.1.0 的实际表现来写，其他版本可能不同。
+下面按你可能遇到的场景，讲这个插件用在哪些地方。每个场景都给出用插件的命令，在有助于理解的地方说明手动做同样的事要怎么做，并链接到有详细说明的那一页。命令是 2026-12-05 在 Ubuntu 26.04.1（x64）的 Bash 里，用 vfox 1.1.0 和插件 0.2.9 运行的，当时 Flutter 发布索引里的 `stable` 是 `3.50.2`，`beta` 是 `3.51.0-0.3.pre`。vfox 自己的行为（Shell 钩子、作用域、`vfox install --all`）按 1.1.0 的实际表现来写，其他版本可能不同。
 
 ## 一台新机器
 
@@ -122,11 +122,11 @@ vfox use --project flutter@3.44.0
 
 ## 升级与回退
 
-新的 Flutter 装在旧的旁边，你选中它之前什么都不会变。`vfox install flutter@stable` 安装的是 stable 渠道当前指向的版本（2026-12-04 是 `3.50.1`）：
+新的 Flutter 装在旧的旁边，你选中它之前什么都不会变。`vfox install flutter@stable` 安装的是 stable 渠道当前指向的版本（2026-12-05 是 `3.50.2`）：
 
 ```bash
 vfox install flutter@stable
-vfox use --global flutter@3.50.1
+vfox use --global flutter@3.50.2
 ```
 
 如果新版本弄坏了什么，旧的还装着：
@@ -135,7 +135,7 @@ vfox use --global flutter@3.50.1
 vfox use --global flutter@3.47.4
 ```
 
-`vfox uninstall flutter@3.50.1` 会删掉你不想要的那个版本，而且只删它的目录。`flutter upgrade` 则是就地改动 SDK，vfox 看不到，这时 `vfox list flutter` 说的就不再是实际运行的那个版本了，见 [flutter-upgrade.md](flutter-upgrade.md)。所以 Flutter 打出的那个建议执行 `flutter upgrade` 的 "A new version of Flutter is available!" 提示框可以不理会：`vfox install flutter@stable` 就是升级，见 [troubleshooting.md](troubleshooting.md#看起来不对但其实正常的现象)。
+`vfox uninstall flutter@3.50.2` 会删掉你不想要的那个版本，而且只删它的目录。`flutter upgrade` 则是就地改动 SDK，vfox 看不到，这时 `vfox list flutter` 说的就不再是实际运行的那个版本了，见 [flutter-upgrade.md](flutter-upgrade.md)。所以 Flutter 打出的那个建议执行 `flutter upgrade` 的 "A new version of Flutter is available!" 提示框可以不理会：`vfox install flutter@stable` 就是升级，见 [troubleshooting.md](troubleshooting.md#看起来不对但其实正常的现象)。
 
 ## 在一个终端里试用 beta
 
@@ -144,7 +144,7 @@ vfox install flutter@beta
 vfox use --session flutter@3.51.0-0.3.pre
 ```
 
-会话级的选择只对这个终端有效。其他终端保持原来的版本，新开的终端也没有 beta。beta 一直装着，直到你执行 `vfox uninstall flutter@3.51.0-0.3.pre`。`flutter@beta` 会换成它指向的版本（2026-12-04 是 `3.51.0-0.3.pre`），`vfox use` 要写的是这个名字，见 [channels.md](channels.md#用版本号不要用渠道名)。
+会话级的选择只对这个终端有效。其他终端保持原来的版本，新开的终端也没有 beta。beta 一直装着，直到你执行 `vfox uninstall flutter@3.51.0-0.3.pre`。`flutter@beta` 会换成它指向的版本（2026-12-05 是 `3.51.0-0.3.pre`），`vfox use` 要写的是这个名字，见 [channels.md](channels.md#用版本号不要用渠道名)。
 
 ## 镜像
 

@@ -2,7 +2,7 @@
 
 [中文](zh-CN/use-cases.md) | [English](use-cases.md)
 
-What the plugin is for, as situations you may be in. Each one gives the commands with the plugin, says what the same takes by hand where that helps, and links to the page that has the details. The commands were run in Bash on Ubuntu 26.04.1 (x64) with vfox 1.1.0 and plugin 0.2.8 on 2026-12-04, when Flutter's release index had `3.50.1` as `stable` and `3.51.0-0.3.pre` as `beta`. What vfox itself does (the shell hook, the scopes, `vfox install --all`) is what 1.1.0 does, and other versions may differ.
+What the plugin is for, as situations you may be in. Each one gives the commands with the plugin, says what the same takes by hand where that helps, and links to the page that has the details. The commands were run in Bash on Ubuntu 26.04.1 (x64) with vfox 1.1.0 and plugin 0.2.9 on 2026-12-05, when Flutter's release index had `3.50.2` as `stable` and `3.51.0-0.3.pre` as `beta`. What vfox itself does (the shell hook, the scopes, `vfox install --all`) is what 1.1.0 does, and other versions may differ.
 
 ## A new machine
 
@@ -122,11 +122,11 @@ vfox use --project flutter@3.44.0
 
 ## Upgrading, and going back
 
-A new Flutter is installed next to the old one, and nothing changes until you select it. `vfox install flutter@stable` installs the release the stable channel points to (`3.50.1` on 2026-12-04):
+A new Flutter is installed next to the old one, and nothing changes until you select it. `vfox install flutter@stable` installs the release the stable channel points to (`3.50.2` on 2026-12-05):
 
 ```bash
 vfox install flutter@stable
-vfox use --global flutter@3.50.1
+vfox use --global flutter@3.50.2
 ```
 
 If the new release breaks something, the old one is still installed:
@@ -135,7 +135,7 @@ If the new release breaks something, the old one is still installed:
 vfox use --global flutter@3.47.4
 ```
 
-`vfox uninstall flutter@3.50.1` removes the release you do not want, and only its directory. `flutter upgrade` changes the SDK in place instead, where vfox does not see it, and what `vfox list flutter` says is then no longer what runs, see [flutter-upgrade.md](flutter-upgrade.md). That is why you can ignore the "A new version of Flutter is available!" box that suggests `flutter upgrade`: `vfox install flutter@stable` is the upgrade, see [troubleshooting.md](troubleshooting.md#things-that-look-wrong-and-are-not).
+`vfox uninstall flutter@3.50.2` removes the release you do not want, and only its directory. `flutter upgrade` changes the SDK in place instead, where vfox does not see it, and what `vfox list flutter` says is then no longer what runs, see [flutter-upgrade.md](flutter-upgrade.md). That is why you can ignore the "A new version of Flutter is available!" box that suggests `flutter upgrade`: `vfox install flutter@stable` is the upgrade, see [troubleshooting.md](troubleshooting.md#things-that-look-wrong-and-are-not).
 
 ## Trying a beta in one terminal
 
@@ -144,7 +144,7 @@ vfox install flutter@beta
 vfox use --session flutter@3.51.0-0.3.pre
 ```
 
-The session choice is for this terminal. The others keep the version they had, and a new terminal does not have the beta. The beta stays installed until you `vfox uninstall flutter@3.51.0-0.3.pre`. `flutter@beta` is replaced by the release it points to (`3.51.0-0.3.pre` on 2026-12-04), and `vfox use` takes that name, see [channels.md](channels.md#use-the-version-not-the-channel).
+The session choice is for this terminal. The others keep the version they had, and a new terminal does not have the beta. The beta stays installed until you `vfox uninstall flutter@3.51.0-0.3.pre`. `flutter@beta` is replaced by the release it points to (`3.51.0-0.3.pre` on 2026-12-05), and `vfox use` takes that name, see [channels.md](channels.md#use-the-version-not-the-channel).
 
 ## A mirror
 
