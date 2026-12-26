@@ -88,7 +88,7 @@ Each install lives in `cache/flutter/v-<name>/flutter-<name>/` under the vfox ho
 | `vfox use flutter@stable` | `flutter@stable is not installed`, see [channels.md](channels.md) |
 | `vfox use flutter@latest` | selects the first name `vfox search flutter` lists, such as `3.50.2-x64`, and fails with `flutter@3.50.2-x64 is not installed` when that one is not |
 
-vfox completes names from 0.4.2 on, and older ones take whole names only. The start of a name ends at a dot, so `flutter@3.47.4` does not select an installed `3.47.4-x64`. Of several names with that start, vfox takes the first in its own order: it compares the numbers between the dots and reads a part such as `4-x64` as 0. With `3.47.1` and `3.47.4-x64` installed `flutter@3.47` selects `3.47.1`, and with `3.47.0` and `3.47.0-0.4.pre` the pre-release. Write the whole name where it matters.
+vfox completes names from 0.4.2 on, and older ones take whole names only. The start of a name ends at a dot, so `flutter@3.47.4` does not select an installed `3.47.4-x64`. With vfox 1.1.1 and later, of several names with that start vfox selects the newest by the numbers in the version, and a release before its own pre-release: with `3.47.1` and `3.47.4-x64` installed `flutter@3.47` selects `3.47.4-x64`, and with `3.47.0` and `3.47.0-0.4.pre` it selects `3.47.0`. Up to 1.1.0, vfox took the first name in its own order, comparing the numbers between the dots and reading a part such as `4-x64` as 0, which selected `3.47.1` and the pre-release in those examples. Write the whole name where it matters.
 
 Pick the scope with `vfox use`'s flags: `--global`, `--project` or `--session`. Without a flag the scope is the session. That takes vfox's shell hook: without it, vfox on Windows switches to the global scope and says so, and on Linux and macOS it fails with `vfox requires hook support`. Where the choice is written:
 
@@ -108,7 +108,7 @@ To run one command with a Flutter without selecting it, or in a script, a contai
 vfox exec flutter@3.47.4 -- flutter --version
 ```
 
-`vfox exec flutter@stable` does not work, see [channels.md](channels.md#use-the-version-not-the-channel).
+With vfox 1.1.1 and later, `vfox exec flutter@stable` installs the release the channel points to (or finds it installed) and runs the command. Up to 1.1.0 it fails with `failed to get runtime package for flutter@stable`, see [channels.md](channels.md#use-the-version-not-the-channel).
 
 ## Searching
 

@@ -40,11 +40,11 @@ A channel request reads the release index once more than a version request does,
 
 ## Use the version, not the channel
 
-vfox only knows installed names. A channel is replaced by a release while the plugin installs, so afterwards there is no `stable` in `vfox list flutter`, and everything that looks an installed name up fails with it:
+vfox only knows installed names. A channel is replaced by a release while the plugin installs, so afterwards there is no `stable` in `vfox list flutter`. `vfox use` and `vfox uninstall` look up installed names and fail with a channel; `vfox exec` handles channels differently on vfox 1.1.1 and later:
 
 - `vfox use flutter@stable` fails with `flutter@stable is not installed`; run `vfox use --global flutter@3.50.2` instead.
 - `vfox uninstall flutter@stable` fails the same way; `vfox uninstall` takes the version as well.
-- `vfox exec flutter@stable -- flutter --version` installs the release (or finds it installed), prints `failed to get runtime package for flutter@stable: open .../cache/flutter/v-stable: no such file or directory`, exits with 1 and does not run the command. Write `vfox exec flutter@3.50.2 -- flutter --version`.
+- With vfox 1.1.1 and later, `vfox exec flutter@stable -- flutter --version` installs the release the channel points to (or finds it installed) and runs the command. Up to 1.1.0, it prints `failed to get runtime package for flutter@stable: open .../cache/flutter/v-stable: no such file or directory`, exits with 1 and does not run the command. Write `vfox exec flutter@3.50.2 -- flutter --version` to pin the release.
 - `stable` in a `.vfox.toml` or a `.tool-versions` selects nothing: `vfox current` shows `flutter -> N/A` and `flutter` comes from the next scope. A project file needs the version.
 
 The version a channel stands for is the newest `(stable)` or `(beta)` line of `vfox search flutter` in practice, see [versions.md](versions.md#searching). To keep a project on one Flutter whatever the channel does, pin the version with `vfox use --project flutter@3.50.2` and commit the `.vfox.toml` it writes.

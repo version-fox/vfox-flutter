@@ -40,11 +40,11 @@ Flutter 的发布索引（`releases_linux.json`、`releases_macos.json` 和 `rel
 
 ## 用版本号，不要用渠道名
 
-vfox 只认已安装的名字。渠道在插件安装的过程中就换成了具体的版本，所以安装之后 `vfox list flutter` 里没有 `stable`，所有要按已安装的名字查找的命令，用它都会失败：
+vfox 只认已安装的名字。渠道在插件安装的过程中就换成了具体的版本，所以安装之后 `vfox list flutter` 里没有 `stable`。`vfox use` 和 `vfox uninstall` 要按已安装的名字查找，用渠道名会失败；vfox 1.1.1 及以后，`vfox exec` 对渠道名的处理不同：
 
 - `vfox use flutter@stable` 报 `flutter@stable is not installed`；改用 `vfox use --global flutter@3.50.2`。
 - `vfox uninstall flutter@stable` 同样失败；`vfox uninstall` 也要写版本号。
-- `vfox exec flutter@stable -- flutter --version` 会把这个版本装上（或发现已经装了），然后打印 `failed to get runtime package for flutter@stable: open .../cache/flutter/v-stable: no such file or directory`，以退出码 1 结束，命令并没有运行。要写成 `vfox exec flutter@3.50.2 -- flutter --version`。
+- vfox 1.1.1 及以后，`vfox exec flutter@stable -- flutter --version` 会装上渠道指向的版本（或发现已经装了），然后运行命令。1.1.0 及以前，它会打印 `failed to get runtime package for flutter@stable: open .../cache/flutter/v-stable: no such file or directory`，以退出码 1 结束，命令并没有运行。要固定版本，就写成 `vfox exec flutter@3.50.2 -- flutter --version`。
 - `.vfox.toml` 或 `.tool-versions` 里写 `stable` 什么也选不中：`vfox current` 显示 `flutter -> N/A`，`flutter` 会来自下一个作用域。项目文件里要写版本号。
 
 实际上，渠道代表的版本就是 `vfox search flutter` 里最新的 `(stable)` 或 `(beta)` 那一行，见 [versions.md](versions.md#搜索)。想让项目不受渠道变化影响，始终用同一个 Flutter，就用 `vfox use --project flutter@3.50.2` 固定版本，并把它写出的 `.vfox.toml` 提交进仓库。

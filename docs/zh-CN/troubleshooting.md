@@ -45,7 +45,7 @@ vfox 0.5.0 和 0.5.1 配 0.2.6 或更早的插件，在 `vfox search flutter` �
 
 ### `flutter@stable is not installed`
 
-`vfox use` 和 `vfox uninstall` 只认已安装的名字，而渠道在安装时就换成了具体的版本。`vfox list flutter` 能看到这些名字，见 [channels.md](channels.md#用版本号不要用渠道名)。`vfox exec flutter@stable` 因为同样的原因，会以 `failed to get runtime package for flutter@stable: open .../cache/flutter/v-stable: no such file or directory` 结束。名字的开头部分，比如 `flutter@3.47`，在 vfox 0.4.2 之前的版本上也会这样结束：它们只接受完整的名字，见 [versions.md](versions.md#使用)。
+`vfox use` 和 `vfox uninstall` 只认已安装的名字，而渠道在安装时就换成了具体的版本。`vfox list flutter` 能看到这些名字，见 [channels.md](channels.md#用版本号不要用渠道名)。vfox 1.1.1 及以后，`vfox exec flutter@stable` 会装上渠道指向的版本（或发现已经装了），然后运行命令；1.1.0 及以前，它会以 `failed to get runtime package for flutter@stable: open .../cache/flutter/v-stable: no such file or directory` 结束，命令并没有运行。名字的开头部分，比如 `flutter@3.47`，在 vfox 0.4.2 之前的版本上会以 `flutter@3.47 is not installed` 结束：它们只接受完整的名字，见 [versions.md](versions.md#使用)。
 
 ### `flutter@3.47.4 is already installed`
 
