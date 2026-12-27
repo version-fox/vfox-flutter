@@ -44,7 +44,7 @@ vfox only knows installed names. A channel is replaced by a release while the pl
 
 - `vfox use flutter@stable` fails with `flutter@stable is not installed`; run `vfox use --global flutter@3.50.2` instead.
 - `vfox uninstall flutter@stable` fails the same way; `vfox uninstall` takes the version as well.
-- With vfox 1.1.1 and later, `vfox exec flutter@stable -- flutter --version` installs the release the channel points to (or finds it installed) and runs the command. Up to 1.1.0, it prints `failed to get runtime package for flutter@stable: open .../cache/flutter/v-stable: no such file or directory`, exits with 1 and does not run the command. Write `vfox exec flutter@3.50.2 -- flutter --version` to pin the release.
+- With vfox 1.1.1 and later, `vfox exec flutter@stable -- flutter --version` installs the release the channel points to (or finds it installed) and runs the command. From 1.0.0 to 1.1.0, it prints `failed to get runtime package for flutter@stable: open .../cache/flutter/v-stable: no such file or directory`, exits with 1 and does not run the command. Write `vfox exec flutter@3.50.2 -- flutter --version` to pin the release.
 - `stable` in a `.vfox.toml` or a `.tool-versions` selects nothing: `vfox current` shows `flutter -> N/A` and `flutter` comes from the next scope. A project file needs the version.
 
 The version a channel stands for is the newest `(stable)` or `(beta)` line of `vfox search flutter` in practice, see [versions.md](versions.md#searching). To keep a project on one Flutter whatever the channel does, pin the version with `vfox use --project flutter@3.50.2` and commit the `.vfox.toml` it writes.

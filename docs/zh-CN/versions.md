@@ -108,7 +108,7 @@ vfox 从 0.4.2 起会补全名字，更老的版本只接受完整的名字。�
 vfox exec flutter@3.47.4 -- flutter --version
 ```
 
-vfox 1.1.1 及以后，`vfox exec flutter@stable` 会装上渠道指向的版本（或发现已经装了），然后运行命令。1.1.0 及以前，它会以 `failed to get runtime package for flutter@stable` 失败，见 [channels.md](channels.md#用版本号不要用渠道名)。
+vfox 1.1.1 及以后，`vfox exec flutter@stable` 会装上渠道指向的版本（或发现已经装了），然后运行命令。1.0.0 到 1.1.0，它会以 `failed to get runtime package for flutter@stable` 失败，见 [channels.md](channels.md#用版本号不要用渠道名)。
 
 ## 搜索
 

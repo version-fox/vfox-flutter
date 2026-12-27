@@ -108,7 +108,7 @@ To run one command with a Flutter without selecting it, or in a script, a contai
 vfox exec flutter@3.47.4 -- flutter --version
 ```
 
-With vfox 1.1.1 and later, `vfox exec flutter@stable` installs the release the channel points to (or finds it installed) and runs the command. Up to 1.1.0 it fails with `failed to get runtime package for flutter@stable`, see [channels.md](channels.md#use-the-version-not-the-channel).
+With vfox 1.1.1 and later, `vfox exec flutter@stable` installs the release the channel points to (or finds it installed) and runs the command. From 1.0.0 to 1.1.0 it fails with `failed to get runtime package for flutter@stable`, see [channels.md](channels.md#use-the-version-not-the-channel).
 
 ## Searching
 
