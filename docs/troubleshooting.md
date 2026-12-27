@@ -45,7 +45,7 @@ vfox 0.5.0 and 0.5.1 do this with release 0.2.6 or older, within 12 hours of a `
 
 ### `flutter@stable is not installed`
 
-`vfox use` and `vfox uninstall` only know installed names, and a channel is replaced by a release while it installs. `vfox list flutter` shows the names, see [channels.md](channels.md#use-the-version-not-the-channel). `vfox exec flutter@stable` ends with `failed to get runtime package for flutter@stable: open .../cache/flutter/v-stable: no such file or directory` for the same reason. The start of an installed name, such as `flutter@3.47`, ends the same way with vfox older than 0.4.2, which takes whole names only, see [versions.md](versions.md#using).
+`vfox use` and `vfox uninstall` only know installed names, and a channel is replaced by a release while it installs. `vfox list flutter` shows the names, see [channels.md](channels.md#use-the-version-not-the-channel). With vfox 1.1.1 and later, `vfox exec flutter@stable` installs the release the channel points to (or finds it installed) and runs the command; on 1.0.0 to 1.1.0 it ends with `failed to get runtime package for flutter@stable: open .../cache/flutter/v-stable: no such file or directory` and does not run the command. The start of an installed name, such as `flutter@3.47`, ends with `flutter@3.47 is not installed` on vfox older than 0.4.2, which takes whole names only, see [versions.md](versions.md#using).
 
 ### `flutter@3.47.4 is already installed`
 

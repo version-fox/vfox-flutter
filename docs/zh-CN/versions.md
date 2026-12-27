@@ -88,7 +88,7 @@ vfox uninstall flutter@3.47.4-x64
 | `vfox use flutter@stable` | `flutter@stable is not installed`，见 [channels.md](channels.md) |
 | `vfox use flutter@latest` | 选中 `vfox search flutter` 列出的第一个名字，比如 `3.50.2-x64`；没装它就以 `flutter@3.50.2-x64 is not installed` 失败 |
 
-vfox 从 0.4.2 起会补全名字，更老的版本只接受完整的名字。名字的开头部分以点号为界，所以 `flutter@3.47.4` 不会选中已安装的 `3.47.4-x64`。有几个名字符合时，vfox 按它自己的顺序取第一个：它比较点号之间的数字，`4-x64` 这样的段按 0 算。装了 `3.47.1` 和 `3.47.4-x64` 时，`flutter@3.47` 选中 `3.47.1`；装了 `3.47.0` 和 `3.47.0-0.4.pre` 时，选中的是预发布版本。在意选到哪个时，就写完整的名字。
+vfox 从 0.4.2 起会补全名字，更老的版本只接受完整的名字。名字的开头部分以点号为界，所以 `flutter@3.47.4` 不会选中已安装的 `3.47.4-x64`。vfox 1.1.1 及以后，有几个名字符合时，vfox 按版本号里的数字选最新的，正式版本排在它自己的预发布版本之前：装了 `3.47.1` 和 `3.47.4-x64` 时，`flutter@3.47` 选中 `3.47.4-x64`；装了 `3.47.0` 和 `3.47.0-0.4.pre` 时，选中的是 `3.47.0`。1.1.0 及以前，vfox 按它自己的顺序取第一个：比较点号之间的数字，`4-x64` 这样的段按 0 算，所以上面两个例子分别选中 `3.47.1` 和预发布版本。在意选到哪个时，就写完整的名字。
 
 用 `vfox use` 的参数选择作用域：`--global`、`--project` 或 `--session`。不带参数时是会话作用域。它需要 vfox 的 Shell hook：没有 hook 时，Windows 上的 vfox 会改用全局作用域并给出提示，Linux 和 macOS 上则以 `vfox requires hook support` 失败。选择会写在这些地方：
 
@@ -108,7 +108,7 @@ vfox 从 0.4.2 起会补全名字，更老的版本只接受完整的名字。�
 vfox exec flutter@3.47.4 -- flutter --version
 ```
 
-`vfox exec flutter@stable` 不行，见 [channels.md](channels.md#用版本号不要用渠道名)。
+vfox 1.1.1 及以后，`vfox exec flutter@stable` 会装上渠道指向的版本（或发现已经装了），然后运行命令。1.0.0 到 1.1.0，它会以 `failed to get runtime package for flutter@stable` 失败，见 [channels.md](channels.md#用版本号不要用渠道名)。
 
 ## 搜索
 
