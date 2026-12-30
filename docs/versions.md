@@ -54,7 +54,7 @@ The plugin names an install after the version you asked for, with the architectu
 | `vfox install flutter@stable` | `3.50.2` |
 | `vfox install flutter@stable-x64` | `3.50.2-x64` |
 | `vfox install flutter@beta` | `3.51.0-0.3.pre` |
-| `vfox install flutter@latest` | `3.50.2-x64`, the first line of `vfox search flutter`, see [Searching](#searching) |
+| `vfox install flutter@latest` | `3.50.2-x64`, the first line of `vfox search flutter`, including the local architecture suffix (see [Searching](#searching)) |
 | `vfox install flutter@3.41.10-ohos-1.0.0` | `3.41.10-ohos-1.0.0` |
 
 These are the names `vfox list flutter` shows and `vfox use` and `vfox uninstall` need:
@@ -86,7 +86,7 @@ Each install lives in `cache/flutter/v-<name>/flutter-<name>/` under the vfox ho
 | `vfox use flutter@3.47.4-x64` | selects `3.47.4-x64` |
 | `vfox use flutter@3.47` | selects an installed name that starts with `3.47.`, see below |
 | `vfox use flutter@stable` | `flutter@stable is not installed`, see [channels.md](channels.md) |
-| `vfox use flutter@latest` | selects the first name `vfox search flutter` lists, such as `3.50.2-x64`, and fails with `flutter@3.50.2-x64 is not installed` when that one is not |
+| `vfox use flutter@latest` | selects the first name in `vfox search flutter`, including the architecture suffix. When that name is `3.50.2-x64` and only `3.50.2` is installed, it fails with `flutter@3.50.2-x64 is not installed` |
 
 vfox completes names from 0.4.2 on, and older ones take whole names only. The start of a name ends at a dot, so `flutter@3.47.4` does not select an installed `3.47.4-x64`. With vfox 1.1.1 and later, of several names with that start vfox selects the newest by the numbers in the version, and a release before its own pre-release: with `3.47.1` and `3.47.4-x64` installed `flutter@3.47` selects `3.47.4-x64`, and with `3.47.0` and `3.47.0-0.4.pre` it selects `3.47.0`. Up to 1.1.0, vfox took the first name in its own order, comparing the numbers between the dots and reading a part such as `4-x64` as 0, which selected `3.47.1` and the pre-release in those examples. Write the whole name where it matters.
 
@@ -98,7 +98,11 @@ Pick the scope with `vfox use`'s flags: `--global`, `--project` or `--session`. 
 | `--project` | `.vfox.toml` in the current directory | `.vfox/sdks/flutter/bin` in that directory |
 | `--session` | the current shell only | a directory under `~/.vfox/tmp` |
 
-`.vfox.toml` holds the installed name (`flutter = "3.47.4"`). Commit it, so that the project builds with one Flutter for everybody, and keep `.vfox/` out of git: vfox 1.0.13 and 1.1.0 add it to the `.gitignore` of the project when there is one (they print `Added '.vfox/' to .gitignore`), and do not create a `.gitignore`. The choice applies in the directory that holds `.vfox.toml` and not in its subdirectories, where `flutter` comes from the session or the global choice, see [use-cases.md](use-cases.md#projects-on-different-flutter-versions). In a directory without a `.vfox.toml`, vfox also reads an asdf `.tool-versions` (`flutter 3.47.4`) and writes a `.vfox.toml` from it, which it reads from then on, so a later change of `.tool-versions` has no effect (vfox 1.0.13 and 1.1.0). The plugin has no legacy file of its own, so `.fvmrc` and FVM's `.fvm` directory are not read.
+`.vfox.toml` records the installed name. To share a project across architectures, use the version without a suffix. Run `vfox install flutter@3.47.4` and then `vfox use --project flutter@3.47.4`. This writes `flutter = "3.47.4"` under `[tools]`, so each machine can select its own build of that release.
+
+`flutter@latest` and the first entry in the `vfox search flutter` picker include the local architecture suffix. `vfox use --project` keeps that suffix. For example, if a Mac with Apple silicon records `3.47.4-arm64`, `vfox install --all` on x64 Linux or Windows fails with `no installable runtime provided`.
+
+Commit `.vfox.toml` and keep `.vfox/` out of git. vfox 1.0.13 and 1.1.0 add it to the `.gitignore` of the project when there is one (they print `Added '.vfox/' to .gitignore`), and do not create a `.gitignore`. The choice applies in the directory that holds `.vfox.toml` and not in its subdirectories, where `flutter` comes from the session or the global choice, see [use-cases.md](use-cases.md#projects-on-different-flutter-versions). In a directory without a `.vfox.toml`, vfox also reads an asdf `.tool-versions` (`flutter 3.47.4`) and writes a `.vfox.toml` from it, which it reads from then on, so a later change of `.tool-versions` has no effect (vfox 1.0.13 and 1.1.0). The plugin has no legacy file of its own, so `.fvmrc` and FVM's `.fvm` directory are not read.
 
 The plugin adds `<sdk>/bin` to `PATH`. That puts `flutter` and `dart` on it. It sets no `FLUTTER_ROOT`, and `~/.pub-cache/bin`, where `dart pub global activate` puts executables, stays yours to add.
 

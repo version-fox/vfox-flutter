@@ -110,7 +110,11 @@ Every version is a full SDK on disk, see [platforms.md](platforms.md#requirement
 
 ## A team on one Flutter
 
-Commit `.vfox.toml` and the `.gitignore` change, and everybody builds the project with the Flutter it was written for, and not with whichever one their machine happens to have. Someone who clones the project runs this in its directory:
+If your team or CI uses different architectures, install and select the version without a suffix as above. Check that `.vfox.toml` says `flutter = "3.44.0"` for the older app. Each machine then selects its own build.
+
+`flutter@latest` and the first entry in the `vfox search flutter` picker include the local architecture suffix. With `3.44.0-arm64` in the file, `vfox install --all` on x64 Linux or Windows fails with `no installable runtime provided`.
+
+Commit `.vfox.toml` and the `.gitignore` change. Someone who clones the project runs this in its directory:
 
 ```bash
 vfox add flutter

@@ -54,7 +54,7 @@ vfox install flutter@3.41.10-ohos-1.0.0  # OpenHarmony 构建版本
 | `vfox install flutter@stable` | `3.50.2` |
 | `vfox install flutter@stable-x64` | `3.50.2-x64` |
 | `vfox install flutter@beta` | `3.51.0-0.3.pre` |
-| `vfox install flutter@latest` | `3.50.2-x64`，即 `vfox search flutter` 的第一行，见[搜索](#搜索) |
+| `vfox install flutter@latest` | `3.50.2-x64`，即 `vfox search flutter` 的第一行，带本机架构后缀，见[搜索](#搜索) |
 | `vfox install flutter@3.41.10-ohos-1.0.0` | `3.41.10-ohos-1.0.0` |
 
 `vfox list flutter` 显示的就是这些名字，`vfox use` 和 `vfox uninstall` 要写的也是它们：
@@ -86,7 +86,7 @@ vfox uninstall flutter@3.47.4-x64
 | `vfox use flutter@3.47.4-x64` | 选中 `3.47.4-x64` |
 | `vfox use flutter@3.47` | 选中一个以 `3.47.` 开头的已安装名字，见下文 |
 | `vfox use flutter@stable` | `flutter@stable is not installed`，见 [channels.md](channels.md) |
-| `vfox use flutter@latest` | 选中 `vfox search flutter` 列出的第一个名字，比如 `3.50.2-x64`；没装它就以 `flutter@3.50.2-x64 is not installed` 失败 |
+| `vfox use flutter@latest` | 选中 `vfox search flutter` 列出的第一个名字，保留架构后缀。如果第一项是 `3.50.2-x64`，而本机只装了 `3.50.2`，就会报错 `flutter@3.50.2-x64 is not installed` |
 
 vfox 从 0.4.2 起会补全名字，更老的版本只接受完整的名字。名字的开头部分以点号为界，所以 `flutter@3.47.4` 不会选中已安装的 `3.47.4-x64`。vfox 1.1.1 及以后，有几个名字符合时，vfox 按版本号里的数字选最新的，正式版本排在它自己的预发布版本之前：装了 `3.47.1` 和 `3.47.4-x64` 时，`flutter@3.47` 选中 `3.47.4-x64`；装了 `3.47.0` 和 `3.47.0-0.4.pre` 时，选中的是 `3.47.0`。1.1.0 及以前，vfox 按它自己的顺序取第一个：比较点号之间的数字，`4-x64` 这样的段按 0 算，所以上面两个例子分别选中 `3.47.1` 和预发布版本。在意选到哪个时，就写完整的名字。
 
@@ -98,7 +98,11 @@ vfox 从 0.4.2 起会补全名字，更老的版本只接受完整的名字。�
 | `--project` | 当前目录里的 `.vfox.toml` | 那个目录里的 `.vfox/sdks/flutter/bin` |
 | `--session` | 只在当前 Shell 里 | `~/.vfox/tmp` 下的某个目录 |
 
-`.vfox.toml` 里写的是已安装的名字（`flutter = "3.47.4"`）。把它提交进仓库，大家构建项目时用的就是同一个 Flutter；`.vfox/` 则不要提交：项目里已有 `.gitignore` 时，vfox 1.0.13 和 1.1.0 会替你把它加进去（打印 `Added '.vfox/' to .gitignore`），没有 `.gitignore` 时它不会替你新建。这个选择只在 `.vfox.toml` 所在的目录里生效，子目录里不生效，那里的 `flutter` 来自会话或全局的选择，见 [use-cases.md](use-cases.md#项目用不同的-flutter-版本)。在没有 `.vfox.toml` 的目录里，vfox 还会读取 asdf 的 `.tool-versions`（`flutter 3.47.4`），并据此写出一个 `.vfox.toml`，之后读的就是它，所以以后再改 `.tool-versions` 不起作用（vfox 1.0.13 和 1.1.0）。插件自己没有旧版本文件的支持，所以不会读取 `.fvmrc` 和 FVM 的 `.fvm` 目录。
+`.vfox.toml` 记录的是已安装的名字。要让不同架构的机器共用同一份项目配置，请用不带架构后缀的版本号。先运行 `vfox install flutter@3.47.4`，再运行 `vfox use --project flutter@3.47.4`。这样 `[tools]` 下写的就是 `flutter = "3.47.4"`，每台机器都能选择这个版本中适合自己架构的构建。
+
+`flutter@latest` 和 `vfox search flutter` 选择列表中的第一项都带有本机架构后缀，`vfox use --project` 会保留这个后缀。比如在搭载 Apple 芯片的 Mac 上写入了 `3.47.4-arm64`，那么在 x64 的 Linux 或 Windows 上运行 `vfox install --all` 就会报错 `no installable runtime provided`。
+
+把 `.vfox.toml` 提交进仓库，`.vfox/` 则不要提交。项目里已有 `.gitignore` 时，vfox 1.0.13 和 1.1.0 会替你把它加进去（打印 `Added '.vfox/' to .gitignore`），没有 `.gitignore` 时它不会替你新建。这个选择只在 `.vfox.toml` 所在的目录里生效，子目录里不生效，那里的 `flutter` 来自会话或全局的选择，见 [use-cases.md](use-cases.md#项目用不同的-flutter-版本)。在没有 `.vfox.toml` 的目录里，vfox 还会读取 asdf 的 `.tool-versions`（`flutter 3.47.4`），并据此写出一个 `.vfox.toml`，之后读的就是它，所以以后再改 `.tool-versions` 不起作用（vfox 1.0.13 和 1.1.0）。插件自己没有旧版本文件的支持，所以不会读取 `.fvmrc` 和 FVM 的 `.fvm` 目录。
 
 插件会把 `<sdk>/bin` 加进 `PATH`，`flutter` 和 `dart` 就都在里面了。它不会设置 `FLUTTER_ROOT`，也不会把 `dart pub global activate` 放可执行文件的 `~/.pub-cache/bin` 加进去，这个要你自己加。
 
