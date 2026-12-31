@@ -2,13 +2,12 @@
 
 [中文](changes.md) | [English](../changes.md)
 
-> **未发布：** 在 Windows 上，即使没有设置 `HOME`，`vfox link --detect flutter` 也会在 `USERPROFILE` 下查找 Flutter。检查的目录不存在时，不再打印错误信息。
-
 每个版本改了什么，写成用户能感受到的样子。其余的细节见 GitHub 的发布页面和下面链接的 pull request。最新的发布版是 0.2.9。`main` 领先于它时，多出来的改动列在最前面的“未发布”下，想现在就用上它们，见 [install-from-source.md](install-from-source.md)。
 
 ## 未发布
 
 - 在使用 musl 且缺少 glibc 加载器的 Linux 系统上，`vfox install` 现在会在下载 SDK 前提示 Flutter 需要 glibc。见 [platforms.md](platforms.md)。
+- 在 Windows 上，即使没有设置 `HOME`，`vfox link --detect flutter` 也会在 `USERPROFILE` 下查找 Flutter。检查的目录不存在时，不再打印错误信息。
 
 ## 0.2.9 (2026-12-05)
 
