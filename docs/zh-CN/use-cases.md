@@ -110,7 +110,13 @@ Flutter 3.47.4 • channel stable • https://github.com/flutter/flutter.git
 
 ## 团队统一 Flutter 版本
 
-把 `.vfox.toml` 和 `.gitignore` 的改动提交进仓库，大家构建项目用的就是它当初所写的那个 Flutter，而不是各自机器上碰巧装着的那个。克隆项目的人在它的目录里执行：
+如果团队或 CI 用的机器架构不同，先确认这个版本能在所有机器上原生运行，再像上面那样用不带架构后缀的版本号安装并选择 Flutter。检查一下旧项目的 `.vfox.toml` 里写的是 `flutter = "3.44.0"`。
+
+在 ARM64 上，如果某个版本只有 x64 构建，插件就会拒绝不带后缀的版本号。比如，`flutter = "3.41.0"` 在 Windows x64 上能安装成功，在 Windows ARM64 上却会失败。要在 Windows ARM64 上通过模拟运行这个版本，需要写成 `3.41.0-x64`。详见 [arm64.md](arm64.md)。
+
+`flutter@latest` 和 `vfox search flutter` 选择列表中的第一项都带有本机架构后缀。如果文件里写的是 `3.44.0-arm64`，在 x64 的 Linux 或 Windows 上运行 `vfox install --all` 就会报错 `no installable runtime provided`。
+
+把 `.vfox.toml` 和 `.gitignore` 的改动提交进仓库。克隆项目的人在它的目录里执行：
 
 ```bash
 vfox add flutter
