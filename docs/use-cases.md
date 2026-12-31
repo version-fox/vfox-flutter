@@ -110,7 +110,9 @@ Every version is a full SDK on disk, see [platforms.md](platforms.md#requirement
 
 ## A team on one Flutter
 
-If your team or CI uses different architectures, install and select the version without a suffix as above. Check that `.vfox.toml` says `flutter = "3.44.0"` for the older app. Each machine then selects its own build.
+If your team or CI uses different architectures, first check that the release runs natively on all of them. Install and select it without a suffix as above. For the older app, check that `.vfox.toml` says `flutter = "3.44.0"`.
+
+On ARM64 the plugin rejects a plain name if only an x64 build is available. For example, `flutter = "3.41.0"` works on Windows x64 but fails on Windows ARM64. Running that release under emulation requires `3.41.0-x64`. See [arm64.md](arm64.md).
 
 `flutter@latest` and the first entry in the `vfox search flutter` picker include the local architecture suffix. With `3.44.0-arm64` in the file, `vfox install --all` on x64 Linux or Windows fails with `no installable runtime provided`.
 

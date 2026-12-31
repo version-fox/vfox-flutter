@@ -35,9 +35,9 @@ The plugin lists the releases from Flutter 1.17 (April 2020) on. Flutter publish
 
 - The plugin reads Flutter's release index for the operating system: `releases_linux.json`, `releases_macos.json` or `releases_windows.json` under `https://storage.googleapis.com/flutter_infra_release/releases/`, or under the mirror that `FLUTTER_STORAGE_BASE_URL` names (see [mirror.md](mirror.md)). It asks up to three times, five seconds apart.
 - The version has to equal a name in that index, see [Release names](#release-names). A release nobody published fails with `no installable runtime provided`.
-- Without an architecture suffix the plugin picks the build for the architecture of this machine. A release that the index names no architecture for is an x64 build, which x64 machines install. ARM64 machines install it only as `-x64`, or from source on Linux ARM64 from `1.27.0-4.0.pre` on, see [arm64.md](arm64.md#releases-without-architecture-metadata).
+- Without an architecture suffix the plugin looks for a native build. On ARM64 it fails if only an x64 build is available. A release that the index names no architecture for is an x64 build, which x64 machines install. ARM64 machines install it only as `-x64`, or from source on Linux ARM64 from `1.27.0-4.0.pre` on, see [arm64.md](arm64.md#releases-without-architecture-metadata).
 - vfox verifies the archive against the SHA-256 checksum from the index and prints `Verifying checksum ...`. It removes the archive after unpacking.
-- On Linux ARM64 and Windows ARM64 the plugin installs a git checkout instead of an archive, see [arm64.md](arm64.md). OpenHarmony builds are git checkouts as well, see [ohos.md](ohos.md). git checks each against the commit that the release index, or gitcode.com, names.
+- For native installs on Linux ARM64 and Windows ARM64 the plugin uses a git checkout, see [arm64.md](arm64.md). OpenHarmony builds are git checkouts as well, see [ohos.md](ohos.md). git checks each against the commit that the release index, or gitcode.com, names.
 - Installing a name that is already there prints `flutter@3.47.4 is already installed` and downloads nothing.
 - Installing an official release does not contact gitcode.com. Listing versions does: `vfox search`, and the `latest` of `vfox install`, ask it for the OpenHarmony releases, twice at most, and say so when it does not answer, see [troubleshooting.md](troubleshooting.md#gitcodecom-is-rate-limited).
 
@@ -98,7 +98,9 @@ Pick the scope with `vfox use`'s flags: `--global`, `--project` or `--session`. 
 | `--project` | `.vfox.toml` in the current directory | `.vfox/sdks/flutter/bin` in that directory |
 | `--session` | the current shell only | a directory under `~/.vfox/tmp` |
 
-`.vfox.toml` records the installed name. To share a project across architectures, use the version without a suffix. Run `vfox install flutter@3.47.4` and then `vfox use --project flutter@3.47.4`. This writes `flutter = "3.47.4"` under `[tools]`, so each machine can select its own build of that release.
+`.vfox.toml` records the installed name. To share a project across architectures, choose a release that runs natively on every target platform and use its name without a suffix. Run `vfox install flutter@3.47.4` and then `vfox use --project flutter@3.47.4`. This writes `flutter = "3.47.4"` under `[tools]`.
+
+On ARM64 the plugin rejects a plain name if only an x64 build is available. For example, `2.10.5` fails on a Mac with Apple silicon and `3.41.0` fails on Windows ARM64. To run those builds under emulation, request `2.10.5-x64` and `3.41.0-x64` respectively. See [arm64.md](arm64.md).
 
 `flutter@latest` and the first entry in the `vfox search flutter` picker include the local architecture suffix. `vfox use --project` keeps that suffix. For example, if a Mac with Apple silicon records `3.47.4-arm64`, `vfox install --all` on x64 Linux or Windows fails with `no installable runtime provided`.
 
