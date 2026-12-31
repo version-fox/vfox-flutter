@@ -32,9 +32,35 @@ local function inChannelFirst(entries, channel)
     return first
 end
 
+local function hasLoader(path)
+    local file = io.open(path, "r")
+    if not file then
+        return false
+    end
+    file:close()
+    return true
+end
+
+-- Dart needs the glibc loader even when Flutter itself comes from a checkout.
+-- Some systems (Alpine with gcompat, for example) have both loaders.
+local function checkLinuxLoader()
+    if RUNTIME.osType ~= "linux" then
+        return
+    end
+    local loaders = {
+        amd64 = { musl = "/lib/ld-musl-x86_64.so.1", glibc = "/lib64/ld-linux-x86-64.so.2" },
+        arm64 = { musl = "/lib/ld-musl-aarch64.so.1", glibc = "/lib/ld-linux-aarch64.so.1" },
+    }
+    local arch = loaders[RUNTIME.archType]
+    if arch and hasLoader(arch.musl) and not hasLoader(arch.glibc) then
+        error("Flutter needs glibc. This Linux system uses musl and has no glibc loader.", 0)
+    end
+end
+
 function PLUGIN:PreInstall(ctx)
     -- An install of an archive plans no checkout, and must not take one an earlier call planned.
     gitinstall.take()
+    checkLinuxLoader()
     local arg, requestedArch = splitVersionAndArch(ctx.version)
     if ohos.isOhosVersion(arg) then
         return ohos.checkout(arg, requestedArch)
