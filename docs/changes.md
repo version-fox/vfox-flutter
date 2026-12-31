@@ -2,11 +2,13 @@
 
 [中文](zh-CN/changes.md) | [English](changes.md)
 
+> **Unreleased:** On Windows, `vfox link --detect flutter` now looks under `USERPROFILE` even when `HOME` is unset. It no longer prints an error for each missing directory it checks.
+
 What changed in each release, as a user notices it. GitHub's release pages and the pull requests linked below have the rest. The newest release is 0.2.9. When `main` is ahead of it, the changes it has are listed first, under "Unreleased", and [install-from-source.md](install-from-source.md) gets you those now.
 
 ## Unreleased
 
-- On Windows, `vfox link --detect flutter` now looks under `USERPROFILE` even when `HOME` is unset. It no longer prints an error for each missing directory it checks.
+- On Linux with musl and no glibc loader, `vfox install` now explains that Flutter needs glibc before downloading the SDK. See [platforms.md](platforms.md).
 
 ## 0.2.9 (2026-12-05)
 

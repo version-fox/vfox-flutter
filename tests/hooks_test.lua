@@ -52,10 +52,17 @@ os.getenv = function(name)
     end
     return originalGetenv(name)
 end
--- The SDKs Detect looks for outside the home directory belong to the host.
+-- The SDKs and Linux loaders on the test host need not match the simulated machine.
+local loaders = {}
 local originalOpen = io.open
 rawset(io, "open", function(file, mode)
     local name = tostring(file)
+    if name:match("^/lib%d*/ld%-") then
+        if loaders[name] then
+            return { close = function() end }
+        end
+        return nil
+    end
     local roots = { "/opt/flutter", "/usr/local/flutter", "/opt/homebrew/", "/usr/local/Caskroom/", "/home/linuxbrew/" }
     for _, root in ipairs(roots) do
         if name:sub(1, #root) == root then
@@ -182,6 +189,7 @@ local function release(version, arch, channel, hash)
 end
 
 local function setup(osType, archType, storage)
+    loaders = {}
     mirror, requests, sleeps = storage, {}, {}
     gitcode, gitcodeReleases = nil, {}
     indexBody, indexAnswer = "fixture", nil
@@ -221,6 +229,32 @@ local function installed(request, version, arch)
 end
 
 local tests = {}
+tests[#tests + 1] = {
+    "musl without a glibc loader stops before the first release request",
+    function()
+        for arch, musl in pairs({ amd64 = "/lib/ld-musl-x86_64.so.1", arm64 = "/lib/ld-musl-aarch64.so.1" }) do
+            setup("linux", arch)
+            loaders[musl] = true
+            local ok, err = pcall(PLUGIN.PreInstall, PLUGIN, { version = "3.44.0" })
+            assert(not ok and tostring(err):find("glibc", 1, true), tostring(err))
+            equal(#requests, 0)
+        end
+    end,
+}
+tests[#tests + 1] = {
+    "a glibc loader alongside musl still allows an install",
+    function()
+        setup("linux", "amd64")
+        loaders["/lib/ld-musl-x86_64.so.1"] = true
+        loaders["/lib64/ld-linux-x86-64.so.2"] = true
+        installed("3.44.0", "3.44.0", "x64")
+
+        setup("linux", "arm64")
+        loaders["/lib/ld-musl-aarch64.so.1"] = true
+        loaders["/lib/ld-linux-aarch64.so.1"] = true
+        installed("3.44.0", "3.44.0", "arm64")
+    end,
+}
 tests[#tests + 1] = {
     "all variants are listed with native architecture first",
     function()
