@@ -7,6 +7,7 @@
 ## 未发布
 
 - 在使用 musl 且缺少 glibc 加载器的 Linux 系统上，`vfox install` 现在会在下载 SDK 前提示 Flutter 需要 glibc。见 [platforms.md](platforms.md)。
+- 在 Windows 上，即使没有设置 `HOME`，`vfox link --detect flutter` 也会在 `USERPROFILE` 下查找 Flutter。检查的目录不存在时，不再打印错误信息。
 
 ## 0.2.9 (2026-12-05)
 

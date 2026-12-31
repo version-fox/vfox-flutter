@@ -7,6 +7,7 @@ What changed in each release, as a user notices it. GitHub's release pages and t
 ## Unreleased
 
 - On Linux with musl and no glibc loader, `vfox install` now explains that Flutter needs glibc before downloading the SDK. See [platforms.md](platforms.md).
+- On Windows, `vfox link --detect flutter` now looks under `USERPROFILE` even when `HOME` is unset. It no longer prints an error for each missing directory it checks.
 
 ## 0.2.9 (2026-12-05)
 

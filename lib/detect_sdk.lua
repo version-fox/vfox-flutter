@@ -114,7 +114,9 @@ end
 
 local function homes()
     local out, seen = {}, {}
-    for _, v in ipairs({ os.getenv("HOME"), os.getenv("USERPROFILE") }) do
+    -- Iterate over the names: a missing HOME would stop ipairs before USERPROFILE.
+    for _, name in ipairs({ "HOME", "USERPROFILE" }) do
+        local v = os.getenv(name)
         if type(v) == "string" and v ~= "" and not seen[v] then
             seen[v] = true
             table.insert(out, v)

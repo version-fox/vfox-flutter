@@ -87,7 +87,7 @@ function M.list(dir, realOnly)
     end
     local cmd
     if RUNTIME.osType == "windows" then
-        cmd = (realOnly and "dir /b /ad-l " or "dir /b /ad ") .. quoted
+        cmd = (realOnly and "dir /b /ad-l " or "dir /b /ad ") .. quoted .. " 2>nul"
     elseif realOnly then
         -- -H: `dir` itself can be a link, to another disk for example.
         cmd = "find -H " .. quoted .. " -maxdepth 1 -mindepth 1 -type d"
