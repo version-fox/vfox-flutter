@@ -248,6 +248,11 @@ tests[#tests + 1] = {
         loaders["/lib/ld-musl-x86_64.so.1"] = true
         loaders["/lib64/ld-linux-x86-64.so.2"] = true
         installed("3.44.0", "3.44.0", "x64")
+
+        setup("linux", "arm64")
+        loaders["/lib/ld-musl-aarch64.so.1"] = true
+        loaders["/lib/ld-linux-aarch64.so.1"] = true
+        installed("3.44.0", "3.44.0", "arm64")
     end,
 }
 tests[#tests + 1] = {
