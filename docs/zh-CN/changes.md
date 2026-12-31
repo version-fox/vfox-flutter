@@ -4,6 +4,10 @@
 
 每个版本改了什么，写成用户能感受到的样子。其余的细节见 GitHub 的发布页面和下面链接的 pull request。最新的发布版是 0.2.9。`main` 领先于它时，多出来的改动列在最前面的“未发布”下，想现在就用上它们，见 [install-from-source.md](install-from-source.md)。
 
+## 未发布
+
+- 在 Windows 上，即使没有设置 `HOME`，`vfox link --detect flutter` 也会在 `USERPROFILE` 下查找 Flutter。检查的目录不存在时，不再打印错误信息。
+
 ## 0.2.9 (2026-12-05)
 
 - `vfox link --detect flutter` 能找到 Linux 上 Homebrew 的 `flutter` cask 装的 Flutter，也能找到 `HOMEBREW_PREFIX` 指的前缀里的那一份，macOS 上同样如此（[#64](https://github.com/version-fox/vfox-flutter/pull/64)）。0.2.8 只在 macOS 上查 Homebrew 的 `/opt/homebrew` 和 `/usr/local`。

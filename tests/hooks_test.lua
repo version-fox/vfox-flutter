@@ -1476,6 +1476,52 @@ tests[#tests + 1] = {
     end,
 }
 tests[#tests + 1] = {
+    "Detect finds Windows SDKs below USERPROFILE without HOME",
+    function()
+        PLUGIN = {}
+        dofile("hooks/detect.lua")
+        local profile = "D:\\Dev"
+        local expected = {
+            { path = profile .. "\\fvm\\versions\\3.44.0", version = "3.44.0", note = "FVM" },
+            { path = profile .. "\\flutter", version = "3.41.0", note = "manual install" },
+            { path = profile .. "\\scoop\\apps\\flutter\\current", version = "3.42.0", note = "Scoop" },
+        }
+        local files = {}
+        for _, sdk in ipairs(expected) do
+            files[sdk.path .. "\\bin\\flutter.bat"] = ""
+            files[sdk.path .. "\\bin\\cache\\flutter.version.json"] = '{"frameworkVersion":"' .. sdk.version .. '"}'
+        end
+        local open = io.open
+        rawset(io, "open", function(path)
+            if files[path] == nil then
+                return nil
+            end
+            return {
+                read = function()
+                    return files[path]
+                end,
+                close = function() end,
+            }
+        end)
+        testEnvOverrides = { USERPROFILE = profile }
+        local ok, commands = pcall(commandsOn, "windows", "3.44.0\r\n", function()
+            local found = PLUGIN:Detect({}) or {}
+            equal(#found, #expected)
+            for i, sdk in ipairs(expected) do
+                equal(found[i].path, sdk.path)
+                equal(found[i].version, sdk.version)
+                equal(found[i].note, sdk.note)
+            end
+        end)
+        testEnvOverrides = nil
+        rawset(io, "open", open)
+        assert(ok, commands)
+        equal(commands[1], "dir /b /ad-l D:\\Dev\\.local\\share\\mise\\installs\\flutter 2>nul")
+        equal(commands[2], "dir /b /ad D:\\Dev\\.asdf\\installs\\flutter 2>nul")
+        equal(commands[3], "dir /b /ad D:\\Dev\\fvm\\versions 2>nul")
+    end,
+}
+tests[#tests + 1] = {
     "Detect quotes a Windows directory with a & and leaves out one with a %",
     function()
         PLUGIN = {}
@@ -1485,7 +1531,7 @@ tests[#tests + 1] = {
             assert(PLUGIN:Detect({}) == nil)
         end)
         testEnvOverrides = nil
-        equal(table.concat(commands, "\n"), 'dir /b /ad-l "C:\\R&D\\installs\\flutter"')
+        equal(table.concat(commands, "\n"), 'dir /b /ad-l "C:\\R&D\\installs\\flutter" 2>nul')
     end,
 }
 tests[#tests + 1] = {
