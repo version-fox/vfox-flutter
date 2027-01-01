@@ -6,6 +6,7 @@ What changed in each release, as a user notices it. GitHub's release pages and t
 
 ## Unreleased
 
+- In FVM projects, vfox can now select an installed Flutter release from the `flutter` field of `.fvmrc`. Enable legacy version files and leave the strategy unset or set it to `specified`. See [versions.md](versions.md).
 - On Linux with musl and no glibc loader, `vfox install` now explains that Flutter needs glibc before downloading the SDK. See [platforms.md](platforms.md).
 - On Windows, `vfox link --detect flutter` now looks under `USERPROFILE` even when `HOME` is unset. It no longer prints an error for each missing directory it checks.
 

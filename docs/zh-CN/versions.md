@@ -106,7 +106,7 @@ vfox 从 0.4.2 起会补全名字，更老的版本只接受完整的名字。�
 
 把 `.vfox.toml` 提交进仓库，`.vfox/` 则不要提交。项目里已有 `.gitignore` 时，vfox 1.0.13 和 1.1.0 会替你把它加进去（打印 `Added '.vfox/' to .gitignore`），没有 `.gitignore` 时它不会替你新建。这个选择只在 `.vfox.toml` 所在的目录里生效，子目录里不生效，那里的 `flutter` 来自会话或全局的选择，见 [use-cases.md](use-cases.md#项目用不同的-flutter-版本)。在没有 `.vfox.toml` 的目录里，vfox 还会读取 asdf 的 `.tool-versions`（`flutter 3.47.4`），并据此写出一个 `.vfox.toml`，之后读的就是它，所以以后再改 `.tool-versions` 不起作用（vfox 1.0.13 和 1.1.0）。
 
-如果项目使用 FVM，启用 vfox 的旧版本文件支持并保留默认的 `specified` 策略后，插件会读取 `.fvmrc` 顶层的 `flutter` 字段。例如，`{"flutter":"3.47.4"}` 优先选择已安装的 `3.47.4`。如果没有这个名字，x64 机器会查找 `3.47.4-x64`，ARM64 机器会查找 `3.47.4-arm64`。如果都没安装，vfox 会提示缺少 `3.47.4`。项目里的 `.vfox.toml` 优先。
+**未发布。** 如果项目使用 FVM，启用 vfox 的旧版本文件支持后，插件会读取 `.fvmrc` 顶层的 `flutter` 字段。策略可以留空或设为 `specified`。例如，`{"flutter":"3.47.4"}` 优先选择已安装的 `3.47.4`。如果没有这个名字，x64 机器会查找 `3.47.4-x64`，ARM64 机器会查找 `3.47.4-arm64`。如果都没安装，vfox 会提示缺少 `3.47.4`。项目里的 `.vfox.toml` 优先。
 
 插件只识别三段数字组成的发布版本号，忽略渠道名、提交号、派生仓库名、`flavors` 和 `.fvm` 目录。
 

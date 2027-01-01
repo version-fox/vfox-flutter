@@ -11,6 +11,7 @@ hooks/pre_install.lua     vfox install：把名字解析成一个包；还有 Po
 hooks/pre_use.lua         vfox use：vfox 老于 1.1.0 时的漂移检查
 hooks/fingerprint.lua     vfox 1.1.0 及更新的版本上，`vfox use` / `doctor` 用的 git HEAD 事实
 hooks/detect.lua          vfox 1.1.0 及更新的版本上，`vfox link --detect` 找机器上已有的 SDK
+hooks/parse_legacy_file.lua  选择 .fvmrc 指定的已安装 Flutter 版本
 hooks/env_keys.lua        PATH
 lib/util.lua              镜像、平台、版本名及其顺序，还有 vfox 版本的判断
 lib/git.lua               git 命令和 GitHub 镜像

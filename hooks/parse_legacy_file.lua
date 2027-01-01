@@ -16,7 +16,8 @@ local json = require("json")
 require("util")
 
 function PLUGIN:ParseLegacyFile(ctx)
-    if ctx.strategy ~= "specified" then
+    -- Older vfox omits strategy. A config with only enable can also send an empty string.
+    if ctx.strategy == "latest_installed" or ctx.strategy == "latest_available" then
         return nil
     end
     local file = io.open(ctx.filepath, "r")
@@ -25,6 +26,8 @@ function PLUGIN:ParseLegacyFile(ctx)
     end
     local text = file:read("*a")
     file:close()
+    -- Windows PowerShell 5.1 writes a UTF-8 byte order mark with -Encoding utf8.
+    text = (text or ""):gsub("^\239\187\191", "")
     local ok, config = pcall(json.decode, text)
     if not ok or type(config) ~= "table" then
         return nil

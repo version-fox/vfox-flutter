@@ -6,6 +6,7 @@
 
 ## 未发布
 
+- 在 FVM 项目里，vfox 现在能根据 `.fvmrc` 的 `flutter` 字段选择已安装的 Flutter 版本。启用旧版本文件支持，策略留空或设为 `specified` 即可。见 [versions.md](versions.md)。
 - 在使用 musl 且缺少 glibc 加载器的 Linux 系统上，`vfox install` 现在会在下载 SDK 前提示 Flutter 需要 glibc。见 [platforms.md](platforms.md)。
 - 在 Windows 上，即使没有设置 `HOME`，`vfox link --detect flutter` 也会在 `USERPROFILE` 下查找 Flutter。检查的目录不存在时，不再打印错误信息。
 
