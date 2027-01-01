@@ -94,7 +94,7 @@ package.preload.json = function()
             if body == "gitcode releases" then
                 return gitcodeReleases
             end
-            if body == "<html>" then
+            if body == "<html>" or tostring(body):sub(1, 3) == "\239\187\191" then
                 return nil, "invalid character"
             end
             if body == "gitcode error" then
@@ -1995,6 +1995,63 @@ tests[#tests + 1] = {
         end
         local windows = listings("windows")
         assert(not windows:find("Caskroom", 1, true), windows)
+    end,
+}
+
+tests[#tests + 1] = {
+    "FVM selects the release or its native build by name, independent of the installed order",
+    function()
+        setup("linux", "amd64")
+        equal(PLUGIN.legacyFilenames[1], ".fvmrc")
+        dofile("hooks/parse_legacy_file.lua")
+        local path = os.tmpname()
+        local file = assert(io.open(path, "w"))
+        file:write("fixture")
+        file:close()
+        local names = { "3.44.0-0.1.pre", "3.44.0-arm64", "3.44.0-x64" }
+        local ctx = {
+            filename = ".fvmrc",
+            filepath = path,
+            strategy = "specified",
+            getInstalledVersions = function(...)
+                equal(select("#", ...), 0)
+                return names
+            end,
+        }
+        fixture = { flutter = "3.44.0" }
+        equal(PLUGIN:ParseLegacyFile(ctx).version, "3.44.0-x64")
+        ctx.strategy = nil
+        equal(PLUGIN:ParseLegacyFile(ctx).version, "3.44.0-x64")
+        ctx.strategy = ""
+        equal(PLUGIN:ParseLegacyFile(ctx).version, "3.44.0-x64")
+
+        ctx.strategy = "specified"
+        file = assert(io.open(path, "wb"))
+        file:write("\239\187\191fixture")
+        file:close()
+        RUNTIME.archType = "arm64"
+        equal(PLUGIN:ParseLegacyFile(ctx).version, "3.44.0-arm64")
+        table.insert(names, "3.44.0")
+        equal(PLUGIN:ParseLegacyFile(ctx).version, "3.44.0")
+
+        -- Leave a missing release to vfox to report. A pre-release or a different architecture cannot satisfy it.
+        names = { "3.44.0-x64", "3.44.0-0.1.pre", "3.44.1-arm64" }
+        equal(PLUGIN:ParseLegacyFile(ctx).version, "3.44.0")
+        for _, value in ipairs({ "stable", "team/stable", "deadbeef", "3.44", "3.44.0-0.1.pre", false }) do
+            fixture = { flutter = value }
+            equal(PLUGIN:ParseLegacyFile(ctx), nil)
+        end
+        fixture = { flavors = { production = "3.44.0" } }
+        equal(PLUGIN:ParseLegacyFile(ctx), nil)
+        fixture = { flutter = "3.44.0" }
+        for _, strategy in ipairs({ "latest_installed", "latest_available" }) do
+            ctx.strategy = strategy
+            equal(PLUGIN:ParseLegacyFile(ctx), nil)
+        end
+        ctx.strategy = "specified"
+        os.remove(path)
+        equal(PLUGIN:ParseLegacyFile(ctx), nil)
+        equal(#requests, 0)
     end,
 }
 

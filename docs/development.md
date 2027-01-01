@@ -11,6 +11,7 @@ hooks/pre_install.lua     vfox install: resolve a name to a package; and PostIns
 hooks/pre_use.lua         vfox use: the drift check for vfox older than 1.1.0
 hooks/fingerprint.lua     vfox use / doctor on vfox 1.1.0+: the git HEAD fact
 hooks/detect.lua          vfox link --detect on vfox 1.1.0+: find SDKs already on the machine
+hooks/parse_legacy_file.lua  select the installed Flutter release pinned in .fvmrc
 hooks/env_keys.lua        PATH
 lib/util.lua              the mirror, the platform, version names, their order, and the vfox version gate
 lib/git.lua               git commands and the GitHub mirror

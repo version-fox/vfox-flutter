@@ -35,6 +35,7 @@ NOTE:
     vfox will not load the plugin and prompt the user to upgrade vfox.
  --]]
 PLUGIN.minRuntimeVersion = "0.3.0"
+PLUGIN.legacyFilenames = { ".fvmrc" }
 -- Some things that need user to be attention!
 PLUGIN.notes = {
     "See https://github.com/version-fox/vfox-flutter/blob/main/README.md for documentation.",
